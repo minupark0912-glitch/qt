@@ -1,0 +1,5 @@
+{
+  "name": "QT 매니저",
+  "description": "단톡방 QT 횟수 및 벌금 관리 시스템. 월별/주별로 QT 참여 현황을 확인하고 관리할 수 있습니다.",
+  "requestFramePermissions": []
+}
