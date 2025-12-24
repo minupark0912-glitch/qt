@@ -2,7 +2,7 @@
 export interface DayRecord {
   date: string;
   day: string;
-  checked: boolean;
+  status: 'checked' | 'unchecked' | 'not-joined';
 }
 
 export interface WeekRecord {
@@ -12,6 +12,7 @@ export interface WeekRecord {
   total: number;
   isUnmet: boolean;
   isFinePaid: boolean;
+  isNotJoined: boolean;
 }
 
 export interface MonthGroup {

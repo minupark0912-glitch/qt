@@ -3,18 +3,17 @@ import { UserData, AuthData, MonthGroup, WeekRecord, DayRecord } from './types';
 
 const rawCSV = `이름,비밀번호,11월 11일,11월 12일,11월 13일,11월 14일,11월 15일,합계,횟수미달여부,벌금납부여부,11월 16일,11월 17일,11월 18일,11월 19일,11월 20일,11월 21일,11월 22일,합계,횟수미달여부,벌금납부여부,11월 23일,11월 24일,11월 25일,11월 26일,11월 27일,11월 28일,11월 29일,합계,조건만족여부,벌금납부여부,11월 30일,12월 1일,12월 2일,12월 3일,12월 4일,12월 5일,12월 6일,합계,횟수미달여부,벌금납부여부,12월 7일,12월 8일,12월 9일,12월 10일,12월 11일,12월 12일,12월 13일,합계,횟수미달여부,벌금납부여부,12월 14일,12월 15일,12월 16일,12월 17일,12월 18일,12월 19일,12월 20일,합계,횟수미달여부,벌금납부여부,,,,,,,,,,,,,,,
 ,,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,,,,,,,,,,,,,,,
-박민우,"""0912""",,o,,o,o,3,,,o,o,,o,,,,3,,,,,,,o,o,o,3,,,,,,,o,o,o,3,,,,,,,o,o,,2,,,,o,o,o,o,o,,5,,,,,,,,,,,,,,,,,
-권찬유,"""1025""",,o,,o,,2,,,,,o,,,o,,2,,,,o,o,,o,,,3,,,,o,o,o,o,o,o,6,,,,o,o,o,,o,,4,,,,,o,,,o,,2,,,,,,,,,,,,,,,,,
-김다영,"""0314""",,o,o,,o,3,,,,,o,o,,,o,3,,,o,o,o,o,o,o,o,7,,,,o,o,o,o,o,o,6,,,,,,,o,o,o,3,,,,,o,o,,,,2,,,,,,,,,,,,,,,,,
-남동훈,"""0412""",,,,o,o,2,,,,,,,,o,o,2,,,,,o,,,,o,2,,,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,,,,,,,,
-민신영,"""0512""",,,,,,0,,,,,,,,,,0,,,,,o,o,o,,,3,,,,o,o,o,,o,,4,,,,,,o,o,,,2,,,,,o,o,,,,2,,,,,,,,,,,,,,,,,
-박채경,"""0000""",,,o,o,,2,,,,,o,,,,,1,o,x,,o,,,,o,,2,,,,,,o,,,,1,o,o,,,,o,,,,1,o,x,,,o,o,,o,,3,,,,,,,,,,,,,,,,,
-오채은,"""0618""",,,,o,o,2,,,,,,,,,,0,o,o,,o,,,o,,,2,,,,,,,,,,0,o,o,,,,,,,o,1,o,x,,,,,,,,0,o,x,,,,,,,,,,,,,,,
-오혜민,"""1127""",o,o,o,o,o,5,,,,o,o,o,o,o,o,6,,,,o,,o,o,o,o,5,,,,o,o,o,,o,o,5,,,,,o,,o,o,o,4,,,,o,,,,o,o,3,,,,,,,,,,,,,,,,,
-이창현,"""0903""",o,o,o,o,o,5,,,,o,o,o,o,o,,5,,,,o,o,o,o,o,o,6,,,o,o,o,o,o,o,o,7,,,,o,o,,o,o,o,5,,,,o,o,o,o,,,4,,,,,,,,,,,,,,,,,`;
+박민우,"0912",,o,,o,o,3,,,o,o,,o,,,,3,,,,,,,o,o,o,3,,,,,,,o,o,o,3,,,,,,,o,o,,2,,,,o,o,o,o,o,,5,,,,,,,,,,,,,,,,,
+권찬유,"1025",,o,,o,,2,,,,,o,,,o,,2,,,,o,o,,o,,,3,,,,o,o,o,o,o,o,6,,,,o,o,o,,o,,4,,,,,o,,,o,,2,,,,,,,,,,,,,,,,,
+김다영,"0314",,o,o,,o,3,,,,,o,o,,,o,3,,,o,o,o,o,o,o,o,7,,,,o,o,o,o,o,o,6,,,,,,,o,o,o,3,,,,,o,o,,,,2,,,,,,,,,,,,,,,,,
+남동훈,"0412",,,,o,o,2,,,,,,,,o,o,2,,,,,o,,,,o,2,,,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,,,,,,,,
+민신영,"0512",-,-,-,-,-,0,,,-,-,-,-,-,-,-,0,,,,,o,o,o,,,3,,,,o,o,o,,o,,4,,,,,,o,o,,,2,,,,,o,o,,,,2,,,,,,,,,,,,,,,,,
+박채경,"0000",,,o,o,,2,,,,,o,,,,,1,o,x,,o,,,,o,,2,,,,,,o,,,,1,o,o,,,,o,,,,1,o,x,,,o,o,,o,,3,,,,,,,,,,,,,,,,,
+오채은,"0618",,,,o,o,2,,,,,,,,,,0,o,o,,o,,,o,,,2,,,,,,,,,,0,o,o,,,,,,,o,1,o,x,,,,,,,,0,o,x,,,,,,,,,,,,,,,
+오혜민,"1127",o,o,o,o,o,5,,,,o,o,o,o,o,o,6,,,,o,,o,o,o,o,5,,,,o,o,o,,o,o,5,,,,,o,,o,o,o,4,,,,o,,,,o,o,3,,,,,,,,,,,,,,,,,
+이창현,"0903",o,o,o,o,o,5,,,,o,o,o,o,o,,5,,,,o,o,o,o,o,o,6,,,o,o,o,o,o,o,o,7,,,,o,o,,o,o,o,5,,,,o,o,o,o,,,4,,,,,,,,,,,,,,,,,`;
 
 export const parseData = (): { users: UserData[], auth: AuthData[] } => {
-  // 처음에 있을 수 있는 BOM(Byte Order Mark) 제거 및 줄바꿈 처리 개선
   const cleanCSV = rawCSV.replace(/^\uFEFF/, '');
   const lines = cleanCSV.split(/\r?\n/).filter(line => line.trim().length > 0);
   
@@ -38,7 +37,7 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
 
   memberLines.forEach((line) => {
     const cells = line.split(',');
-    const name = cells[0]?.trim();
+    const name = cells[0]?.replace(/"/g, '').trim();
     if (!name) return;
 
     const password = (cells[1] || "").replace(/"/g, '').trim();
@@ -48,19 +47,36 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
 
     weekStructures.forEach((struct, idx) => {
       const days: DayRecord[] = [];
+      let isNotJoined = true;
+
       for (let i = 0; i < struct.count; i++) {
         const colIdx = struct.start + i;
-        const val = (cells[colIdx] || "").toLowerCase().trim();
+        const rawVal = (cells[colIdx] || "").trim().toLowerCase();
+        
+        let status: 'checked' | 'unchecked' | 'not-joined' = 'unchecked';
+        if (rawVal === '-') {
+          status = 'not-joined';
+        } else if (rawVal === 'o' || rawVal === 'x') {
+          status = 'checked';
+          isNotJoined = false;
+        } else {
+          // 비어있는 경우도 참여 중이나 체크 안 한 것으로 간주할지, 아님 아예 안 들어온 시점인지 체크
+          // 문제의 '민신영' 케이스는 '-'로 명시되어 있으므로 그 외는 참여 중으로 간주
+          isNotJoined = false;
+        }
+
         days.push({
           date: headerRow[colIdx] || "",
           day: dayNameRow[colIdx] || "",
-          checked: val === 'o' || val === 'x' ? true : false,
+          status,
         });
       }
 
       const totalValue = cells[struct.meta];
       const total = totalValue ? parseInt(totalValue) || 0 : 0;
-      const isUnmet = total < 2;
+      
+      // 참여 전 주차(-)인 경우 미달 여부 false
+      const isUnmet = isNotJoined ? false : total < 2;
       const isFinePaid = (cells[struct.meta + 2] || "").toLowerCase().includes('o');
 
       allWeeks.push({
@@ -70,6 +86,7 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
         total,
         isUnmet,
         isFinePaid,
+        isNotJoined,
       });
     });
 

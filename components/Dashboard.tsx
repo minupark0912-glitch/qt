@@ -91,11 +91,13 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
                       <div className="flex items-center gap-2.5">
                         <span className="font-black text-gray-900 text-xl">{week.id}주차</span>
                         <div className={`px-2.5 py-1 rounded-full text-xs font-black uppercase flex items-center justify-center tracking-wider ${
-                          week.isUnmet 
+                          week.isNotJoined
+                          ? 'bg-slate-100 text-slate-500'
+                          : week.isUnmet 
                           ? 'bg-red-100 text-red-700' 
                           : 'bg-indigo-100 text-indigo-700'
                         }`}>
-                          {week.isUnmet ? '🥲' : '성공'}
+                          {week.isNotJoined ? '-' : (week.isUnmet ? '🥲' : '성공')}
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-500 font-bold tracking-tight">{week.weekRange}</p>

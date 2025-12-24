@@ -35,12 +35,16 @@ const WeekDetail: React.FC<WeekDetailProps> = ({ week, onClose }) => {
             <div key={idx} className="flex flex-col items-center space-y-2">
               <span className="text-[10px] font-bold text-gray-400 uppercase">{day.day}</span>
               <div className={`w-full aspect-square rounded-2xl flex items-center justify-center transition-all border-2 ${
-                day.checked 
+                day.status === 'checked' 
                 ? 'bg-indigo-600 border-indigo-100 text-white shadow-lg shadow-indigo-100' 
+                : day.status === 'not-joined'
+                ? 'bg-gray-50 border-gray-100 text-gray-400'
                 : 'bg-gray-50 border-gray-50 text-gray-200'
               }`}>
-                {day.checked ? (
+                {day.status === 'checked' ? (
                   <Check size={24} strokeWidth={4} />
+                ) : day.status === 'not-joined' ? (
+                  <span className="text-xl font-bold">-</span>
                 ) : (
                   <XIcon size={18} strokeWidth={3} />
                 )}
