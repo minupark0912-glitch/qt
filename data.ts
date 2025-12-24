@@ -14,7 +14,12 @@ const rawCSV = `이름,비밀번호,11월 11일,11월 12일,11월 13일,11월 14
 이창현,"""0903""",o,o,o,o,o,5,,,,o,o,o,o,o,,5,,,,o,o,o,o,o,o,6,,,o,o,o,o,o,o,o,7,,,,o,o,,o,o,o,5,,,,o,o,o,o,,,4,,,,,,,,,,,,,,,,,`;
 
 export const parseData = (): { users: UserData[], auth: AuthData[] } => {
-  const lines = rawCSV.split('\n').filter(line => line.trim().length > 0);
+  // 처음에 있을 수 있는 BOM(Byte Order Mark) 제거 및 줄바꿈 처리 개선
+  const cleanCSV = rawCSV.replace(/^\uFEFF/, '');
+  const lines = cleanCSV.split(/\r?\n/).filter(line => line.trim().length > 0);
+  
+  if (lines.length < 2) return { users: [], auth: [] };
+
   const headerRow = lines[0].split(',');
   const dayNameRow = lines[1].split(',');
   const memberLines = lines.slice(2);
@@ -22,22 +27,20 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
   const authList: AuthData[] = [];
   const users: UserData[] = [];
 
-  // Adjusted offsets for Week 1 (starts at index 2), Week 2 (starts at index 10), etc.
   const weekStructures = [
-    { start: 2, count: 5, meta: 7 },  // W1: 2-6 (5 days), 7 (total), 9 (paid)
-    { start: 10, count: 7, meta: 17 }, // W2: 10-16 (7 days), 17 (total), 19 (paid)
-    { start: 20, count: 7, meta: 27 }, // W3: 20-26 (7 days), 27 (total), 29 (paid)
-    { start: 30, count: 7, meta: 37 }, // W4: 30-36 (7 days), 37 (total), 39 (paid)
-    { start: 40, count: 7, meta: 47 }, // W5: 40-46 (7 days), 47 (total), 49 (paid)
-    { start: 50, count: 7, meta: 57 }, // W6: 50-56 (7 days), 57 (total), 59 (paid)
+    { start: 2, count: 5, meta: 7 },
+    { start: 10, count: 7, meta: 17 },
+    { start: 20, count: 7, meta: 27 },
+    { start: 30, count: 7, meta: 37 },
+    { start: 40, count: 7, meta: 47 },
+    { start: 50, count: 7, meta: 57 },
   ];
 
   memberLines.forEach((line) => {
     const cells = line.split(',');
-    const name = cells[0].trim();
+    const name = cells[0]?.trim();
     if (!name) return;
 
-    // Extract and clean password from index 1 (e.g., """0912""" -> 0912)
     const password = (cells[1] || "").replace(/"/g, '').trim();
     authList.push({ name, password });
 
@@ -55,14 +58,14 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
         });
       }
 
-      const total = parseInt(cells[struct.meta]) || 0;
-      // 한 주에 QT를 2회 미만 하면 벌금 대상
+      const totalValue = cells[struct.meta];
+      const total = totalValue ? parseInt(totalValue) || 0 : 0;
       const isUnmet = total < 2;
       const isFinePaid = (cells[struct.meta + 2] || "").toLowerCase().includes('o');
 
       allWeeks.push({
         id: idx + 1,
-        weekRange: `${days[0].date} ~ ${days[days.length - 1].date}`,
+        weekRange: days.length > 0 ? `${days[0].date} ~ ${days[days.length - 1].date}` : "기간 정보 없음",
         days,
         total,
         isUnmet,
@@ -72,7 +75,8 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
 
     const monthsMap = new Map<string, WeekRecord[]>();
     allWeeks.forEach(w => {
-      const monthPart = w.days[0].date.split(' ')[0];
+      const firstDay = w.days[0];
+      const monthPart = firstDay ? firstDay.date.split(' ')[0] : "알 수 없음";
       if (!monthsMap.has(monthPart)) {
         monthsMap.set(monthPart, []);
       }

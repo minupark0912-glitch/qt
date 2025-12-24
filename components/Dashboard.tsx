@@ -131,7 +131,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
           
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white/10 p-4 rounded-2xl space-y-1">
-              <span className="text-[10px] text-indigo-100 font-bold uppercase tracking-widest">내야 할 벌금</span>
+              <span className="text-[10px] text-indigo-100 font-bold uppercase tracking-widest">총 벌금</span>
               <span className="text-xl font-black text-white block">
                 {totalFineToPay.toLocaleString()}원
               </span>
