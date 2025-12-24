@@ -48,72 +48,72 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
   });
 
   return (
-    <div className="w-full max-w-md mx-auto min-h-screen bg-white flex flex-col rounded-[40px] overflow-hidden shadow-2xl border border-orange-50/50">
+    <div className="w-full max-w-md mx-auto min-h-[90vh] sm:min-h-0 bg-white flex flex-col rounded-[40px] overflow-hidden shadow-2xl shadow-orange-300/40 border border-orange-200/50 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Header */}
-      <div className="p-8 pb-8 flex items-center justify-between border-b border-orange-50/50 bg-white sticky top-0 z-20">
+      <div className="p-8 pb-8 flex items-center justify-between border-b-2 border-orange-100/50 bg-white sticky top-0 z-20">
         <div>
-          <h2 className="text-2xl font-black text-gray-900">
+          <h2 className="text-3xl font-black text-gray-900 leading-tight">
             {user.name}
           </h2>
-          <p className="text-gray-400 text-xs font-bold mt-1 uppercase tracking-widest">QT Progress</p>
+          <p className="text-orange-600 text-[11px] font-black mt-1 uppercase tracking-[0.15em]">QT Progress Track</p>
         </div>
         <button 
           onClick={onLogout}
-          className="p-3 bg-orange-50/30 text-gray-400 rounded-2xl hover:bg-orange-50 hover:text-indigo-600 transition-all"
+          className="p-3 bg-orange-100 text-orange-600 rounded-2xl hover:bg-orange-600 hover:text-white transition-all shadow-sm"
         >
-          <LogOut size={20} />
+          <LogOut size={22} />
         </button>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 p-6 space-y-8 overflow-y-auto">
+      <div className="flex-1 p-6 space-y-8 overflow-y-auto max-h-[70vh]">
         {user.months.map((month: MonthGroup) => (
           <div key={month.monthName} className="space-y-4">
             <button 
               onClick={() => toggleMonth(month.monthName)}
               className="w-full flex items-center justify-between px-2 group"
             >
-              <span className="text-gray-900 font-bold text-lg group-hover:text-indigo-600 transition-colors">{month.monthName}</span>
-              <div className="p-1 bg-orange-50/30 rounded-lg text-gray-400">
+              <span className="text-gray-900 font-black text-xl group-hover:text-orange-600 transition-colors">{month.monthName}</span>
+              <div className="p-1.5 bg-orange-100 rounded-xl text-orange-600">
                 {expandedMonths.includes(month.monthName) ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
               </div>
             </button>
             
             {expandedMonths.includes(month.monthName) && (
-              <div className="grid grid-cols-1 gap-3 animate-in slide-in-from-top-2 duration-300">
+              <div className="grid grid-cols-1 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 {month.weeks.map((week) => (
                   <button
                     key={week.id}
                     onClick={() => setSelectedWeek(week)}
-                    className="relative bg-orange-50/20 border border-orange-50/50 p-5 rounded-[28px] hover:bg-white hover:shadow-lg hover:shadow-orange-100/50 transition-all text-left flex items-center justify-between group"
+                    className="relative bg-[#fafaf8] border-2 border-orange-100/60 p-5 rounded-[28px] hover:border-orange-200 transition-all text-left flex items-center justify-between group"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-gray-900 text-lg">{week.id}주차</span>
-                        <div className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase flex items-center justify-center ${
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-black text-gray-900 text-xl">{week.id}주차</span>
+                        <div className={`px-2.5 py-1 rounded-full text-xs font-black uppercase flex items-center justify-center tracking-wider ${
                           week.isUnmet 
-                          ? 'bg-red-50 text-red-500' 
-                          : 'bg-indigo-50 text-indigo-600'
+                          ? 'bg-red-100 text-red-700' 
+                          : 'bg-indigo-100 text-indigo-700'
                         }`}>
-                          {week.isUnmet ? '🥲' : '달성'}
+                          {week.isUnmet ? '🥲' : '성공'}
                         </div>
                       </div>
-                      <p className="text-[10px] text-gray-400 font-bold tracking-tight">{week.weekRange}</p>
+                      <p className="text-[11px] text-slate-500 font-bold tracking-tight">{week.weekRange}</p>
                     </div>
 
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <span className="block text-gray-900 font-black text-lg">{week.total}회</span>
-                        <span className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Done</span>
+                        <span className="block text-gray-900 font-black text-xl">{week.total}회</span>
+                        <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Done</span>
                       </div>
                       {week.isUnmet && (
-                        <div className={`p-2 rounded-xl transition-all ${
-                          week.isFinePaid ? 'text-indigo-400 bg-indigo-50' : 'text-orange-500 bg-orange-50'
+                        <div className={`p-2.5 rounded-2xl transition-all shadow-sm ${
+                          week.isFinePaid ? 'text-indigo-700 bg-indigo-100' : 'text-orange-700 bg-orange-100'
                         }`}>
-                          <Wallet size={18} />
+                          <Wallet size={20} strokeWidth={2.5} />
                         </div>
                       )}
-                      <ChevronRight size={18} className="text-gray-300 group-hover:text-indigo-600 transition-all" />
+                      <ChevronRight size={20} strokeWidth={3} className="text-slate-300 group-hover:text-orange-600 transition-all" />
                     </div>
                   </button>
                 ))}
@@ -123,22 +123,24 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
         ))}
 
         {/* Fine Summary Section */}
-        <div className="mt-8 bg-indigo-600 rounded-[36px] p-7 shadow-xl shadow-indigo-100 space-y-6">
-          <div className="flex items-center gap-2">
-            <Calendar className="text-indigo-200" size={18} />
-            <h3 className="text-lg font-bold text-white">정산 요약</h3>
+        <div className="mt-8 bg-indigo-700 rounded-[36px] p-8 shadow-2xl shadow-indigo-300/40 space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-white/20 rounded-xl">
+              <Calendar className="text-white" size={20} />
+            </div>
+            <h3 className="text-xl font-black text-white">정산 요약</h3>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white/10 p-4 rounded-2xl space-y-1">
-              <span className="text-[10px] text-indigo-100 font-bold uppercase tracking-widest">총 벌금</span>
-              <span className="text-xl font-black text-white block">
+            <div className="bg-white/10 p-5 rounded-3xl border border-white/5 space-y-1">
+              <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">총 벌금</span>
+              <span className="text-2xl font-black text-white block">
                 {totalFineToPay.toLocaleString()}원
               </span>
             </div>
-            <div className="bg-white/10 p-4 rounded-2xl space-y-1">
-              <span className="text-[10px] text-indigo-100 font-bold uppercase tracking-widest">납부 완료</span>
-              <span className="text-xl font-black text-white block">
+            <div className="bg-white/10 p-5 rounded-3xl border border-white/5 space-y-1">
+              <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">납부 완료</span>
+              <span className="text-2xl font-black text-white block">
                 {totalFinePaid.toLocaleString()}원
               </span>
             </div>

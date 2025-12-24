@@ -24,11 +24,11 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="w-full max-w-[400px] bg-white rounded-[40px] p-10 flex flex-col items-center shadow-xl border border-orange-50/50 animate-in fade-in zoom-in duration-500">
+    <div className="w-full max-w-[400px] bg-white rounded-[40px] p-10 flex flex-col items-center shadow-2xl shadow-indigo-200/40 border border-indigo-50 animate-in fade-in zoom-in duration-500">
       
       <div className="flex flex-col items-center justify-center mb-10 select-none">
-        <h1 className="text-5xl font-black text-indigo-600 tracking-tighter">QT</h1>
-        <p className="text-gray-400 font-bold text-sm tracking-widest mt-2 uppercase">Manager</p>
+        <h1 className="text-6xl font-black text-indigo-700 tracking-tighter">QT</h1>
+        <p className="text-slate-500 font-black text-sm tracking-[0.2em] mt-2 uppercase">Manager</p>
       </div>
 
       <form onSubmit={handleSubmit} className="w-full space-y-4">
@@ -38,7 +38,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="성함"
-            className="w-full h-14 bg-orange-50/30 border border-orange-100/50 rounded-2xl px-6 text-lg font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+            className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 text-lg font-medium text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all"
             required
           />
         </div>
@@ -49,20 +49,20 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="비밀번호"
-            className="w-full h-14 bg-orange-50/30 border border-orange-100/50 rounded-2xl px-6 text-lg font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+            className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 text-lg font-medium text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all"
             required
           />
         </div>
 
-        {error && <p className="text-red-500 text-sm text-center font-bold">{error}</p>}
+        {error && <p className="text-red-600 text-sm text-center font-black animate-pulse">{error}</p>}
 
         <button
           type="submit"
           disabled={!isFormValid}
-          className={`w-full h-14 font-bold text-lg rounded-2xl transition-all duration-300 mt-4 active:scale-95 shadow-lg shadow-indigo-100 ${
+          className={`w-full h-14 font-black text-lg rounded-2xl transition-all duration-300 mt-4 active:scale-95 shadow-xl ${
             isFormValid 
-            ? 'bg-indigo-600 text-white hover:bg-indigo-700' 
-            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+            ? 'bg-indigo-700 text-white hover:bg-indigo-800 shadow-indigo-200' 
+            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}
         >
           로그인

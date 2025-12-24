@@ -49,7 +49,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[#fdfaf6] transition-colors duration-500">
       {!isLoggedIn ? (
         <Login onLogin={handleLogin} />
       ) : (
