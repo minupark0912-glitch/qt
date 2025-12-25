@@ -8,7 +8,7 @@ const rawCSV = `이름,비밀번호,11월 11일,11월 12일,11월 13일,11월 14
 김다영,"0314",,o,o,,o,3,,,,,o,o,,,o,3,,,o,o,o,o,o,o,o,7,,,,o,o,o,o,o,o,6,,,,,,,o,o,o,3,,,,,o,o,,,,2,,,,,,,,,,,,,,,,,
 남동훈,"0412",,,,o,o,2,,,,,,,,o,o,2,,,,,o,,,,o,2,,,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,,,,,,,,
 민신영,"0512",-,-,-,-,-,0,,,-,-,-,-,-,-,-,0,,,,,o,o,o,,,3,,,,o,o,o,,o,,4,,,,,,o,o,,,2,,,,,o,o,,,,2,,,,,,,,,,,,,,,,,
-박채경,"0000",,,o,o,,2,,,,,o,,,,,1,o,x,,o,,,,o,,2,,,,,,o,,,,1,o,o,,,,o,,,,1,o,x,,,o,o,,o,,3,,,,,,,,,,,,,,,,,
+박채경,"0604",,,o,o,,2,,,,,o,,,,,1,o,x,,o,,,,o,,2,,,,,,o,,,,1,o,o,,,,o,,,,1,o,x,,,o,o,,o,,3,,,,,,,,,,,,,,,,,
 오채은,"0618",,,,o,o,2,,,,,,,,,,0,o,o,,o,,,o,,,2,,,,,,,,,,0,o,o,,,,,,,o,1,o,x,,,,,,,,0,o,x,,,,,,,,,,,,,,,
 오혜민,"1127",o,o,o,o,o,5,,,,o,o,o,o,o,o,6,,,,o,,o,o,o,o,5,,,,o,o,o,,o,o,5,,,,,o,,o,o,o,4,,,,o,,,,o,o,3,,,,,,,,,,,,,,,,,
 이창현,"0903",o,o,o,o,o,5,,,,o,o,o,o,o,,5,,,,o,o,o,o,o,o,6,,,o,o,o,o,o,o,o,7,,,,o,o,,o,o,o,5,,,,o,o,o,o,,,4,,,,,,,,,,,,,,,,,`;
@@ -60,8 +60,6 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
           status = 'checked';
           isNotJoined = false;
         } else {
-          // 비어있는 경우도 참여 중이나 체크 안 한 것으로 간주할지, 아님 아예 안 들어온 시점인지 체크
-          // 문제의 '민신영' 케이스는 '-'로 명시되어 있으므로 그 외는 참여 중으로 간주
           isNotJoined = false;
         }
 
@@ -75,7 +73,6 @@ export const parseData = (): { users: UserData[], auth: AuthData[] } => {
       const totalValue = cells[struct.meta];
       const total = totalValue ? parseInt(totalValue) || 0 : 0;
       
-      // 참여 전 주차(-)인 경우 미달 여부 false
       const isUnmet = isNotJoined ? false : total < 2;
       const isFinePaid = (cells[struct.meta + 2] || "").toLowerCase().includes('o');
 

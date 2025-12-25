@@ -37,7 +37,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="성함"
+            placeholder="이름"
             className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 text-lg font-medium text-gray-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all"
             required
           />
