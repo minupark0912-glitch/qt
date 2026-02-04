@@ -1,27 +1,24 @@
 
 import React, { useState, useEffect } from 'react';
 import { UserData, WeekRecord, MonthGroup } from '../types';
-import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar } from 'lucide-react';
+import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X } from 'lucide-react';
 import WeekDetail from './WeekDetail';
 
 interface DashboardProps {
   user: UserData;
+  allUsers: UserData[];
   onLogout: () => void;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
+const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
   const [selectedWeek, setSelectedWeek] = useState<WeekRecord | null>(null);
   const [expandedMonths, setExpandedMonths] = useState<string[]>([]);
+  const [showAllSummary, setShowAllSummary] = useState(false);
 
   useEffect(() => {
-    const now = new Date();
-    const currentMonthName = `${now.getMonth() + 1}월`;
-    const hasCurrentMonth = user.months.some(m => m.monthName === currentMonthName);
-    
-    if (hasCurrentMonth) {
-      setExpandedMonths([currentMonthName]);
-    } else if (user.months.length > 0) {
-      setExpandedMonths([user.months[0].monthName]);
+    if (user.months && user.months.length > 0) {
+      const latestMonth = user.months[user.months.length - 1].monthName;
+      setExpandedMonths([latestMonth]);
     }
   }, [user]);
 
@@ -31,19 +28,31 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
     );
   };
 
-  // Calculate Fines
   const FINE_PER_WEEK = 3000;
-  let totalFineToPay = 0;
-  let totalFinePaid = 0;
-
+  
+  // 개인 정산 계산
+  let myFineToPay = 0;
+  let myFinePaid = 0;
   user.months.forEach(month => {
     month.weeks.forEach(week => {
       if (week.isUnmet) {
-        totalFineToPay += FINE_PER_WEEK;
-        if (week.isFinePaid) {
-          totalFinePaid += FINE_PER_WEEK;
-        }
+        myFineToPay += FINE_PER_WEEK;
+        if (week.isFinePaid) myFinePaid += FINE_PER_WEEK;
       }
+    });
+  });
+
+  // 전체 멤버 정산 계산
+  let allFineToPay = 0;
+  let allFinePaid = 0;
+  allUsers.forEach(u => {
+    u.months.forEach(m => {
+      m.weeks.forEach(w => {
+        if (w.isUnmet) {
+          allFineToPay += FINE_PER_WEEK;
+          if (w.isFinePaid) allFinePaid += FINE_PER_WEEK;
+        }
+      });
     });
   });
 
@@ -57,12 +66,22 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
           </h2>
           <p className="text-orange-600 text-[11px] font-black mt-1 uppercase tracking-[0.15em]">QT Progress Track</p>
         </div>
-        <button 
-          onClick={onLogout}
-          className="p-3 bg-orange-100 text-orange-600 rounded-2xl hover:bg-orange-600 hover:text-white transition-all shadow-sm"
-        >
-          <LogOut size={22} />
-        </button>
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={() => setShowAllSummary(true)}
+            title="전체 요약"
+            className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
+          >
+            <BarChart3 size={22} />
+          </button>
+          <button 
+            onClick={onLogout}
+            title="로그아웃"
+            className="p-3 bg-orange-100 text-orange-600 rounded-2xl hover:bg-orange-600 hover:text-white transition-all shadow-sm"
+          >
+            <LogOut size={22} />
+          </button>
+        </div>
       </div>
 
       {/* Main Content */}
@@ -89,7 +108,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-black text-gray-900 text-xl">{week.id}주차</span>
+                        <span className="font-black text-gray-900 text-xl">{week.displayId}주차</span>
                         <div className={`px-2.5 py-1 rounded-full text-xs font-black uppercase flex items-center justify-center tracking-wider ${
                           week.isNotJoined
                           ? 'bg-slate-100 text-slate-500'
@@ -124,7 +143,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
           </div>
         ))}
 
-        {/* Fine Summary Section */}
+        {/* My Fine Summary Section */}
         <div className="mt-8 bg-indigo-700 rounded-[36px] p-8 shadow-2xl shadow-indigo-300/40 space-y-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-white/20 rounded-xl">
@@ -135,20 +154,72 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout }) => {
           
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white/10 p-5 rounded-3xl border border-white/5 space-y-1">
-              <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">총 벌금</span>
+              <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">누적 벌금</span>
               <span className="text-2xl font-black text-white block">
-                {totalFineToPay.toLocaleString()}원
+                {myFineToPay.toLocaleString()}원
               </span>
             </div>
             <div className="bg-white/10 p-5 rounded-3xl border border-white/5 space-y-1">
               <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">납부 완료</span>
               <span className="text-2xl font-black text-white block">
-                {totalFinePaid.toLocaleString()}원
+                {myFinePaid.toLocaleString()}원
               </span>
             </div>
           </div>
+          
+          {myFineToPay > myFinePaid && (
+            <div className="bg-orange-500/20 border border-orange-500/30 p-4 rounded-2xl text-center">
+              <p className="text-orange-100 font-bold text-xs uppercase tracking-widest">
+                미납 벌금: {(myFineToPay - myFinePaid).toLocaleString()}원
+              </p>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Collective Summary Modal */}
+      {showAllSummary && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="w-full max-w-[340px] bg-white rounded-[40px] p-8 shadow-2xl space-y-6 border border-indigo-50 animate-in zoom-in-95 duration-300">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-indigo-100 text-indigo-600 rounded-xl">
+                  <Users size={20} />
+                </div>
+                <h3 className="text-xl font-black text-gray-900">전체 멤버 요약</h3>
+              </div>
+              <button 
+                onClick={() => setShowAllSummary(false)}
+                className="p-2 bg-gray-50 text-gray-400 rounded-full hover:bg-gray-100 transition-all"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 flex items-center justify-between">
+                <span className="text-sm font-bold text-slate-500">총 누적 벌금</span>
+                <span className="text-xl font-black text-indigo-700">{allFineToPay.toLocaleString()}원</span>
+              </div>
+              <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 flex items-center justify-between">
+                <span className="text-sm font-bold text-slate-500">총 납부 금액</span>
+                <span className="text-xl font-black text-emerald-600">{allFinePaid.toLocaleString()}원</span>
+              </div>
+              <div className="bg-orange-50 p-5 rounded-3xl border border-orange-100 flex items-center justify-between">
+                <span className="text-sm font-bold text-orange-600">남은 잔액</span>
+                <span className="text-xl font-black text-orange-700">{(allFineToPay - allFinePaid).toLocaleString()}원</span>
+              </div>
+            </div>
+
+            <button 
+              onClick={() => setShowAllSummary(false)}
+              className="w-full py-4 bg-indigo-700 text-white font-black rounded-2xl shadow-lg shadow-indigo-100 active:scale-95 transition-all"
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Week Detail Modal */}
       {selectedWeek && (

@@ -1,118 +1,128 @@
 
-import { UserData, AuthData, MonthGroup, WeekRecord, DayRecord } from './types';
+import { UserData, AuthData, WeekRecord, DayRecord, MonthGroup } from './types';
 
-const rawCSV = `이름,비밀번호,11월 11일,11월 12일,11월 13일,11월 14일,11월 15일,합계,횟수미달여부,벌금납부여부,11월 16일,11월 17일,11월 18일,11월 19일,11월 20일,11월 21일,11월 22일,합계,횟수미달여부,벌금납부여부,11월 23일,11월 24일,11월 25일,11월 26일,11월 27일,11월 28일,11월 29일,합계,조건만족여부,벌금납부여부,11월 30일,12월 1일,12월 2일,12월 3일,12월 4일,12월 5일,12월 6일,합계,횟수미달여부,벌금납부여부,12월 7일,12월 8일,12월 9일,12월 10일,12월 11일,12월 12일,12월 13일,합계,횟수미달여부,벌금납부여부,12월 14일,12월 15일,12월 16일,12월 17일,12월 18일,12월 19일,12월 20일,합계,횟수미달여부,벌금납부여부,12월 21일,12월 22일,12월 23일,12월 24일,12월 25일,12월 26일,12월 27일,합계,횟수미달여부,벌금납부여부,12월 28일,12월 29일,12월 30일,12월 31일,1월 1일,1월 2일,1월 3일,합계,횟수미달여부,벌금납부여부,1월 4일,1월 5일,1월 6일,1월 7일,1월 8일,1월 9일,1월 10일,합계,횟수미달여부,벌금납부여부,1월 11일,1월 12일,1월 13일,1월 14일,1월 15일,1월 16일,1월 17일,합계,횟수미달여부,벌금납부여부,1월 18일,1월 19일,1월 20일,1월 21일,1월 22일,1월 23일,1월 24일,합계,횟수미달여부,벌금납부여부
-,,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,,일,월,화,수,목,금,토,,,
-박민우,"""0912""",,o,,o,o,3,,,o,o,,o,,,,3,,,,,,,o,o,o,3,,,,,,,o,o,o,3,,,,,,,o,o,,2,,,,o,o,o,o,o,,5,,,,,o,o,,,o,3,,,,,o,o,o,,,3,,,,,o,,,,,1,o,x,o,,o,,o,o,o,5,,,,,,,o,,,1,o,x
-권찬유,"""1025""",,o,,o,,2,,,,,o,,,o,,2,,,,o,o,,o,,,3,,,,o,o,o,o,o,o,6,,,,o,o,o,,o,,4,,,,,o,,,o,,2,,,,,o,o,,o,,3,,,,,o,,,,,1,o,o,,o,o,o,o,,,4,,,,o,o,,o,,,3,,,,o,,o,,o,3,,
-김다영,"""0314""",,o,o,,o,3,,,,,o,o,,,o,3,,,o,o,o,o,o,o,o,7,,,,o,o,o,o,o,o,6,,,,,,,o,o,o,3,,,,,o,o,,,,2,,,o,o,,o,,o,o,5,,,o,o,o,,o,o,,5,,,o,o,o,o,o,o,,6,,,o,o,,o,o,o,o,6,,,o,o,o,o,o,,5,,
-남동훈,"""0412""",,,,o,o,2,,,,,,,,o,o,2,,,,,o,,,,o,2,,,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,o,1,o,x,,,,,,,,0,o,x,,,,,o,,o,2,,,,,,,,,,0,o,x,,,,,,,0,o,x
-민신영,"""0512""",-,-,-,-,-,0,,,-,-,-,-,-,-,-,0,,,,,o,o,o,,,3,,,,o,o,o,,o,,4,,,,,,o,o,,,2,,,,,o,o,,,,2,,,,,o,,,o,,2,,,,,o,,,o,,2,,,,,o,,o,,,2,,,,o,,,o,,,2,,o,o,,,o,o,,4,,
-박채경,"""0604""",,,o,o,,2,,,,,o,,,,,1,o,o,,o,,,,o,,2,,,,,,o,,,,1,o,o,,,,o,,,,1,o,o,,,o,o,,o,,3,,,,,,,,,,0,o,o,,,,,,,,0,o,x,,,,,o,,,1,o,x,,,o,,,,o,2,,,,,,,,0,o,x
-오채은,"""0618""",,,,o,o,2,,,,,,,,,,0,o,o,,o,,,o,,,2,,,,,,,,,,0,o,o,,,,,,,o,1,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,,,,,,0,o,o,,,o,,,,,1,o,x,,,,,,,0,o,x
-오혜민,"""1127""",o,o,o,o,o,5,,,,o,o,o,o,o,o,6,,,,o,,o,o,o,o,5,,,,o,o,o,,o,o,5,,,,,o,,o,o,o,4,,,,o,,,,o,o,3,,,,,,,o,,o,2,,,,,,,,o,o,2,,,,,,,o,,o,2,,,,,,,,,,0,o,o,,o,o,o,,o,,4,,
-이창현,"""0903""",o,o,o,o,o,5,,,,o,o,o,o,o,,5,,,,o,o,o,o,o,o,6,,,o,o,o,o,o,o,o,7,,,,o,o,,o,o,o,5,,,,o,o,o,o,,,4,,,,,o,o,,,o,3,,,o,o,o,o,o,o,,6,,,o,o,o,,o,,,4,,,o,o,o,o,o,o,,6,,,o,o,o,o,o,,5,,`;
+const DAYS_NAME = ['일', '월', '화', '수', '목', '금', '토'];
 
-export const parseData = (): { users: UserData[], auth: AuthData[] } => {
-  const cleanCSV = rawCSV.replace(/^\uFEFF/, '');
-  const lines = cleanCSV.split(/\r?\n/).filter(line => line.trim().length > 0);
-  
-  if (lines.length < 2) return { users: [], auth: [] };
+const getDayLabel = (dateStr: string): string => {
+  try {
+    const match = dateStr.match(/(\d+)월\s+(\d+)일/);
+    if (!match) return '-';
+    const month = parseInt(match[1]);
+    const day = parseInt(match[2]);
+    const year = month >= 11 ? 2024 : 2025;
+    const date = new Date(year, month - 1, day);
+    return DAYS_NAME[date.getDay()];
+  } catch {
+    return '-';
+  }
+};
 
-  const headerRow = lines[0].split(',');
-  const dayNameRow = lines[1].split(',');
-  const memberLines = lines.slice(2);
+export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[] }> => {
+  try {
+    const response = await fetch('./qt.jsonl');
+    if (!response.ok) return { users: [], auth: [] };
+    
+    const text = await response.text();
+    const lines = text.trim().split('\n');
+    
+    const users: UserData[] = [];
+    const auth: AuthData[] = [];
 
-  const authList: AuthData[] = [];
-  const users: UserData[] = [];
-
-  const weekStructures = [
-    { start: 2, count: 5, meta: 7 },
-    { start: 10, count: 7, meta: 17 },
-    { start: 20, count: 7, meta: 27 },
-    { start: 30, count: 7, meta: 37 },
-    { start: 40, count: 7, meta: 47 },
-    { start: 50, count: 7, meta: 57 },
-    { start: 60, count: 7, meta: 67 },
-    { start: 70, count: 7, meta: 77 },
-    { start: 80, count: 7, meta: 87 },
-    { start: 90, count: 7, meta: 97 },
-    { start: 100, count: 7, meta: 107 },
-  ];
-
-  memberLines.forEach((line) => {
-    const cells = line.split(',');
-    const name = cells[0]?.replace(/"/g, '').trim();
-    if (!name) return;
-
-    const password = (cells[1] || "").replace(/"/g, '').trim();
-    authList.push({ name, password });
-
-    const allWeeks: WeekRecord[] = [];
-
-    weekStructures.forEach((struct, idx) => {
-      const days: DayRecord[] = [];
-      let isNotJoined = true;
-
-      for (let i = 0; i < struct.count; i++) {
-        const colIdx = struct.start + i;
-        const rawVal = (cells[colIdx] || "").trim().toLowerCase();
-        
-        let status: 'checked' | 'unchecked' | 'not-joined' = 'unchecked';
-        if (rawVal === '-') {
-          status = 'not-joined';
-        } else if (rawVal === 'o' || rawVal === 'x') {
-          status = 'checked';
-          isNotJoined = false;
-        } else if (rawVal === '') {
-          status = 'unchecked';
-          isNotJoined = false;
-        } else {
-          isNotJoined = false;
-        }
-
-        days.push({
-          date: headerRow[colIdx] || "",
-          day: dayNameRow[colIdx] || "",
-          status,
-        });
+    lines.forEach(line => {
+      if (!line.trim()) return;
+      let item: any;
+      try {
+        item = JSON.parse(line);
+      } catch (e) {
+        return;
       }
 
-      const totalValue = cells[struct.meta];
-      const total = totalValue ? parseInt(totalValue) || 0 : 0;
+      const name = item["이름"];
+      if (!name) return;
+
+      let rawPw = item["비밀번호"] || "";
+      const password = String(rawPw).replace(/\\/g, '').replace(/"/g, '').trim();
+
+      const allWeeks: WeekRecord[] = [];
+      const keys = Object.keys(item);
       
-      const isUnmet = isNotJoined ? false : total < 2;
-      const isFinePaid = (cells[struct.meta + 2] || "").toLowerCase().includes('o');
+      let tempDays: DayRecord[] = [];
+      let tempTotal = 0;
+      let tempUnmet = false;
+      let tempFinePaid = false;
+      let weekCount = 0;
 
-      allWeeks.push({
-        id: idx + 1,
-        weekRange: days.length > 0 ? `${days[0].date} ~ ${days[days.length - 1].date}` : "기간 정보 없음",
-        days,
-        total,
-        isUnmet,
-        isFinePaid,
-        isNotJoined,
+      // JSON 키 순서를 기반으로 순차적 파싱
+      // 날짜들 -> 합계 -> 미달여부 -> 벌금여부 순서임을 보장하며 한 묶음씩 처리
+      keys.forEach((key) => {
+        if (key.includes('월') && key.includes('일')) {
+          const val = item[key];
+          tempDays.push({
+            date: key,
+            day: getDayLabel(key),
+            status: val === 'o' ? 'checked' : (val === '-' ? 'not-joined' : 'unchecked')
+          });
+        } 
+        else if (key.startsWith('합계')) {
+          tempTotal = parseFloat(item[key]) || 0;
+        } 
+        else if (key.includes('미달') || key.includes('조건만족')) {
+          tempUnmet = item[key] === 'o';
+        } 
+        else if (key.includes('벌금납부')) {
+          tempFinePaid = item[key] === 'o';
+          
+          // 벌금납부여부 키가 등장하면 해당 주차의 모든 정보(날짜, 합계, 미달, 벌금)가 수집된 것임
+          if (tempDays.length > 0) {
+            weekCount++;
+            allWeeks.push({
+              id: weekCount,
+              weekRange: `${tempDays[0].date} - ${tempDays[tempDays.length - 1].date}`,
+              days: [...tempDays],
+              total: tempTotal,
+              isUnmet: tempUnmet,
+              isFinePaid: tempFinePaid,
+              isNotJoined: tempDays.every(d => d.status === 'not-joined')
+            });
+          }
+          // 다음 주차를 위해 임시 변수들 초기화
+          tempDays = [];
+          tempTotal = 0;
+          tempUnmet = false;
+          tempFinePaid = false;
+        }
       });
+
+      // 월별 그룹화
+      const monthsMap: Record<string, WeekRecord[]> = {};
+      allWeeks.forEach(w => {
+        const monthName = w.days[0].date.split('월')[0].trim() + "월";
+        if (!monthsMap[monthName]) monthsMap[monthName] = [];
+        monthsMap[monthName].push(w);
+      });
+
+      const months: MonthGroup[] = Object.entries(monthsMap).map(([monthName, monthWeeks]) => {
+        const weeksWithDisplayId = monthWeeks.map((mw, idx) => ({
+          ...mw,
+          displayId: idx + 1
+        }));
+        
+        return {
+          monthName,
+          weeks: weeksWithDisplayId
+        };
+      });
+
+      const monthOrder = ["11월", "12월", "1월", "2월", "3월"];
+      months.sort((a, b) => monthOrder.indexOf(a.monthName) - monthOrder.indexOf(b.monthName));
+
+      users.push({ name, months });
+      auth.push({ name, password });
     });
 
-    const monthsMap = new Map<string, WeekRecord[]>();
-    allWeeks.forEach(w => {
-      const firstDay = w.days[0];
-      const monthPart = firstDay ? firstDay.date.split(' ')[0] : "알 수 없음";
-      if (!monthsMap.has(monthPart)) {
-        monthsMap.set(monthPart, []);
-      }
-      monthsMap.get(monthPart)?.push(w);
-    });
-
-    // 주차 ID를 월별로 리셋하지 않고 그대로 유지합니다.
-    const months: MonthGroup[] = Array.from(monthsMap.entries()).map(([monthName, weeks]) => ({
-      monthName,
-      weeks: weeks
-    }));
-
-    users.push({ name, months });
-  });
-
-  return { users, auth: authList };
+    return { users, auth };
+  } catch (error) {
+    console.error('Data Fetch Error:', error);
+    return { users: [], auth: [] };
+  }
 };

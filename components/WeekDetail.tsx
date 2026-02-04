@@ -17,7 +17,7 @@ const WeekDetail: React.FC<WeekDetailProps> = ({ week, onClose }) => {
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h3 className="text-2xl font-black text-gray-900 tracking-tight">
-              {week.id}주차 상세
+              {week.displayId || week.id}주차 상세
             </h3>
             <p className="text-[10px] text-gray-400 font-bold tracking-widest uppercase">{week.weekRange}</p>
           </div>
@@ -50,7 +50,7 @@ const WeekDetail: React.FC<WeekDetailProps> = ({ week, onClose }) => {
                 )}
               </div>
               <span className="text-[9px] text-gray-400 font-bold">
-                {day.date.split(' ')[1]}
+                {day.date.split(' ').length > 1 ? day.date.split(' ')[1] : day.date}
               </span>
             </div>
           ))}
