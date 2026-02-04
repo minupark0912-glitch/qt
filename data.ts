@@ -18,26 +18,47 @@ const getDayLabel = (dateStr: string): string => {
 };
 
 export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[], error?: string }> => {
+  // 시도할 경로 목록 (환경마다 다를 수 있음)
+  const pathsToTry = ['./qt.jsonl', 'qt.jsonl', '/qt.jsonl'];
+  let lastError = "";
+  let response: Response | null = null;
+  let successfulPath = "";
+
   try {
-    // 상대 경로 대신 현재 도메인의 루트에서 파일을 찾도록 합니다.
-    const targetPath = '/qt.jsonl';
-    const response = await fetch(targetPath, { cache: 'no-store' });
-    
-    if (!response.ok) {
-      const errorMsg = `HTTP Error ${response.status}: ${response.statusText}`;
-      console.error(`[DataLoad] 파일을 찾을 수 없음: ${targetPath} (${errorMsg})`);
+    for (const path of pathsToTry) {
+      try {
+        // 캐시를 무시하고 서버에서 직접 가져오도록 강제
+        const res = await fetch(path, { 
+          cache: 'reload',
+          headers: { 'Pragma': 'no-cache', 'Cache-Control': 'no-cache' }
+        });
+        
+        if (res.ok) {
+          response = res;
+          successfulPath = new URL(path, window.location.href).href;
+          break; 
+        } else {
+          const fullUrl = new URL(path, window.location.href).href;
+          console.warn(`[DataLoad] 시도 실패 (${path}): ${res.status} - ${fullUrl}`);
+          lastError = `Status ${res.status} at ${path}`;
+        }
+      } catch (e) {
+        lastError = String(e);
+      }
+    }
+
+    if (!response || !response.ok) {
+      const currentUrl = window.location.href;
       return { 
         users: [], 
         auth: [], 
-        error: response.status === 404 
-          ? "qt.jsonl 파일을 서버에서 찾을 수 없습니다. GitHub에 파일이 있는지, 파일명이 소문자인지 확인해주세요." 
-          : errorMsg 
+        error: `qt.jsonl 파일을 찾을 수 없습니다. (마지막 에러: ${lastError}). \n현재 페이지 URL: ${currentUrl}\n\n도움말: Vite/Vercel 사용 시 qt.jsonl 파일을 'public' 폴더로 옮겨보세요.` 
       };
     }
     
     const text = await response.text();
     if (!text || text.trim().length === 0) {
-      return { users: [], auth: [], error: "파일이 비어있습니다." };
+      return { users: [], auth: [], error: "파일을 찾았으나 내용이 비어있습니다." };
     }
 
     const lines = text.split(/\r?\n/);
@@ -134,10 +155,10 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       auth.push({ name, password });
     });
 
-    console.info(`[DataLoad] 성공: ${users.length}명의 데이터 로드됨`);
+    console.info(`[DataLoad] 성공 (${successfulPath}): ${users.length}명 로드됨`);
     return { users, auth };
   } catch (error) {
     console.error('[DataLoad] 치명적 오류:', error);
-    return { users: [], auth: [], error: "네트워크 오류 또는 서버 설정 문제로 데이터를 불러올 수 없습니다." };
+    return { users: [], auth: [], error: "데이터를 읽어오는 중 예상치 못한 오류가 발생했습니다." };
   }
 };
