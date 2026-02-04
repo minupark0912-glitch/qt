@@ -20,7 +20,7 @@ const App: React.FC = () => {
       setIsLoading(false);
 
       const savedUser = localStorage.getItem('qt_user');
-      if (savedUser) {
+      if (savedUser && users.length > 0) {
         const parsed = JSON.parse(savedUser);
         const found = users.find(u => u.name === parsed.name);
         if (found) {
@@ -34,6 +34,12 @@ const App: React.FC = () => {
   }, []);
 
   const handleLogin = (name: string, pass: string) => {
+    // 데이터 자체가 로드되지 않은 경우 확인
+    if (authData.length === 0) {
+      alert("데이터를 불러오지 못했습니다. 파일 경로(qt.jsonl)와 서버 상태를 확인해주세요.");
+      return false;
+    }
+
     const trimmedName = name.trim();
     const trimmedPass = pass.trim();
     

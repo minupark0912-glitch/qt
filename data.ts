@@ -19,28 +19,39 @@ const getDayLabel = (dateStr: string): string => {
 
 export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[] }> => {
   try {
+    // Vercel 환경에서는 경로가 정확해야 합니다. 
+    // 파일명 대소문자가 일치하는지 반드시 확인하세요.
     const response = await fetch('./qt.jsonl');
-    if (!response.ok) return { users: [], auth: [] };
+    
+    if (!response.ok) {
+      console.error(`데이터 파일을 찾을 수 없습니다: ${response.status} ${response.statusText}`);
+      return { users: [], auth: [] };
+    }
     
     const text = await response.text();
-    const lines = text.trim().split('\n');
+    // 다양한 OS의 라인 엔딩(\n, \r\n)을 처리합니다.
+    const lines = text.split(/\r?\n/);
     
     const users: UserData[] = [];
     const auth: AuthData[] = [];
 
-    lines.forEach(line => {
-      if (!line.trim()) return;
+    lines.forEach((line, index) => {
+      const trimmedLine = line.trim();
+      if (!trimmedLine) return;
+      
       let item: any;
       try {
-        item = JSON.parse(line);
+        item = JSON.parse(trimmedLine);
       } catch (e) {
+        console.warn(`${index + 1}번째 줄 파싱 실패:`, trimmedLine);
         return;
       }
 
       const name = item["이름"];
       if (!name) return;
 
-      let rawPw = item["비밀번호"] || "";
+      let rawPw = item["비밀번호"] !== undefined ? item["비밀번호"] : "";
+      // 비밀번호가 숫자일 경우를 대비해 String으로 변환하고 불필요한 따옴표나 공백 제거
       const password = String(rawPw).replace(/\\/g, '').replace(/"/g, '').trim();
 
       const allWeeks: WeekRecord[] = [];
@@ -52,8 +63,6 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       let tempFinePaid = false;
       let weekCount = 0;
 
-      // JSON 키 순서를 기반으로 순차적 파싱
-      // 날짜들 -> 합계 -> 미달여부 -> 벌금여부 순서임을 보장하며 한 묶음씩 처리
       keys.forEach((key) => {
         if (key.includes('월') && key.includes('일')) {
           const val = item[key];
@@ -72,7 +81,6 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
         else if (key.includes('벌금납부')) {
           tempFinePaid = item[key] === 'o';
           
-          // 벌금납부여부 키가 등장하면 해당 주차의 모든 정보(날짜, 합계, 미달, 벌금)가 수집된 것임
           if (tempDays.length > 0) {
             weekCount++;
             allWeeks.push({
@@ -85,7 +93,6 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
               isNotJoined: tempDays.every(d => d.status === 'not-joined')
             });
           }
-          // 다음 주차를 위해 임시 변수들 초기화
           tempDays = [];
           tempTotal = 0;
           tempUnmet = false;
@@ -93,7 +100,6 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
         }
       });
 
-      // 월별 그룹화
       const monthsMap: Record<string, WeekRecord[]> = {};
       allWeeks.forEach(w => {
         const monthName = w.days[0].date.split('월')[0].trim() + "월";
@@ -120,9 +126,10 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       auth.push({ name, password });
     });
 
+    console.info(`성공적으로 데이터를 로드했습니다: ${users.length}명의 멤버`);
     return { users, auth };
   } catch (error) {
-    console.error('Data Fetch Error:', error);
+    console.error('데이터 로드 중 심각한 오류 발생:', error);
     return { users: [], auth: [] };
   }
 };
