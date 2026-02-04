@@ -18,44 +18,35 @@ const getDayLabel = (dateStr: string): string => {
 };
 
 export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[], error?: string }> => {
-  // 시도할 경로 목록 (환경마다 다를 수 있음)
-  const pathsToTry = ['./qt.jsonl', 'qt.jsonl', '/qt.jsonl'];
-  let lastError = "";
-  let response: Response | null = null;
-  let successfulPath = "";
-
   try {
-    for (const path of pathsToTry) {
-      try {
-        // 캐시를 무시하고 서버에서 직접 가져오도록 강제
-        const res = await fetch(path, { 
-          cache: 'reload',
-          headers: { 'Pragma': 'no-cache', 'Cache-Control': 'no-cache' }
-        });
-        
-        if (res.ok) {
-          response = res;
-          successfulPath = new URL(path, window.location.href).href;
-          break; 
-        } else {
-          const fullUrl = new URL(path, window.location.href).href;
-          console.warn(`[DataLoad] 시도 실패 (${path}): ${res.status} - ${fullUrl}`);
-          lastError = `Status ${res.status} at ${path}`;
-        }
-      } catch (e) {
-        lastError = String(e);
+    // public 폴더에 있는 파일은 도메인 루트(/)에서 바로 접근 가능합니다.
+    // 캐시로 인해 이전 404 결과가 남지 않도록 타임스탬프를 추가합니다.
+    const targetPath = `/qt.jsonl?t=${Date.now()}`;
+    
+    console.log(`[DataLoad] 데이터 요청 시작: ${targetPath}`);
+    
+    const response = await fetch(targetPath, {
+      method: 'GET',
+      headers: {
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache'
       }
+    });
+
+    if (!response.ok) {
+      const errorMsg = `서버 응답 오류 (HTTP ${response.status})`;
+      console.error(`[DataLoad] 실패: ${errorMsg}`);
+      
+      if (response.status === 404) {
+        return { 
+          users: [], 
+          auth: [], 
+          error: "qt.jsonl 파일을 찾을 수 없습니다. (404 Error)\npublic 폴더 안에 파일이 있는지, 파일명이 정확히 'qt.jsonl' 인지 다시 한번 확인해주세요." 
+        };
+      }
+      return { users: [], auth: [], error: errorMsg };
     }
 
-    if (!response || !response.ok) {
-      const currentUrl = window.location.href;
-      return { 
-        users: [], 
-        auth: [], 
-        error: `qt.jsonl 파일을 찾을 수 없습니다. (마지막 에러: ${lastError}). \n현재 페이지 URL: ${currentUrl}\n\n도움말: Vite/Vercel 사용 시 qt.jsonl 파일을 'public' 폴더로 옮겨보세요.` 
-      };
-    }
-    
     const text = await response.text();
     if (!text || text.trim().length === 0) {
       return { users: [], auth: [], error: "파일을 찾았으나 내용이 비어있습니다." };
@@ -155,10 +146,14 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       auth.push({ name, password });
     });
 
-    console.info(`[DataLoad] 성공 (${successfulPath}): ${users.length}명 로드됨`);
+    console.info(`[DataLoad] 성공: ${users.length}명의 데이터를 불러왔습니다.`);
     return { users, auth };
   } catch (error) {
-    console.error('[DataLoad] 치명적 오류:', error);
-    return { users: [], auth: [], error: "데이터를 읽어오는 중 예상치 못한 오류가 발생했습니다." };
+    console.error('[DataLoad] 네트워크/치명적 오류:', error);
+    return { 
+      users: [], 
+      auth: [], 
+      error: "데이터를 불러오는 중 네트워크 오류가 발생했습니다. 인터넷 연결이나 서버 상태를 확인해주세요." 
+    };
   }
 };
