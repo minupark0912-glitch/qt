@@ -17,21 +17,30 @@ const getDayLabel = (dateStr: string): string => {
   }
 };
 
-export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[] }> => {
+export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[], error?: string }> => {
   try {
-    // Vercel 환경에서는 경로가 정확해야 합니다. 
-    // 파일명 대소문자가 일치하는지 반드시 확인하세요.
-    const response = await fetch('./qt.jsonl');
+    // 상대 경로 대신 현재 도메인의 루트에서 파일을 찾도록 합니다.
+    const targetPath = '/qt.jsonl';
+    const response = await fetch(targetPath, { cache: 'no-store' });
     
     if (!response.ok) {
-      console.error(`데이터 파일을 찾을 수 없습니다: ${response.status} ${response.statusText}`);
-      return { users: [], auth: [] };
+      const errorMsg = `HTTP Error ${response.status}: ${response.statusText}`;
+      console.error(`[DataLoad] 파일을 찾을 수 없음: ${targetPath} (${errorMsg})`);
+      return { 
+        users: [], 
+        auth: [], 
+        error: response.status === 404 
+          ? "qt.jsonl 파일을 서버에서 찾을 수 없습니다. GitHub에 파일이 있는지, 파일명이 소문자인지 확인해주세요." 
+          : errorMsg 
+      };
     }
     
     const text = await response.text();
-    // 다양한 OS의 라인 엔딩(\n, \r\n)을 처리합니다.
+    if (!text || text.trim().length === 0) {
+      return { users: [], auth: [], error: "파일이 비어있습니다." };
+    }
+
     const lines = text.split(/\r?\n/);
-    
     const users: UserData[] = [];
     const auth: AuthData[] = [];
 
@@ -43,7 +52,7 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       try {
         item = JSON.parse(trimmedLine);
       } catch (e) {
-        console.warn(`${index + 1}번째 줄 파싱 실패:`, trimmedLine);
+        console.warn(`[DataLoad] ${index + 1}번째 줄 JSON 파싱 실패:`, trimmedLine);
         return;
       }
 
@@ -51,7 +60,6 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       if (!name) return;
 
       let rawPw = item["비밀번호"] !== undefined ? item["비밀번호"] : "";
-      // 비밀번호가 숫자일 경우를 대비해 String으로 변환하고 불필요한 따옴표나 공백 제거
       const password = String(rawPw).replace(/\\/g, '').replace(/"/g, '').trim();
 
       const allWeeks: WeekRecord[] = [];
@@ -126,10 +134,10 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       auth.push({ name, password });
     });
 
-    console.info(`성공적으로 데이터를 로드했습니다: ${users.length}명의 멤버`);
+    console.info(`[DataLoad] 성공: ${users.length}명의 데이터 로드됨`);
     return { users, auth };
   } catch (error) {
-    console.error('데이터 로드 중 심각한 오류 발생:', error);
-    return { users: [], auth: [] };
+    console.error('[DataLoad] 치명적 오류:', error);
+    return { users: [], auth: [], error: "네트워크 오류 또는 서버 설정 문제로 데이터를 불러올 수 없습니다." };
   }
 };

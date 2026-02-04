@@ -3,10 +3,10 @@ import React, { useState, useEffect } from 'react';
 
 interface LoginProps {
   onLogin: (name: string, pass: string) => boolean;
+  dataError?: string | null;
 }
 
 const VERSES = [
-  // 기존 10개
   { text: "내가 너와 함께 있어 네가 어디로 가든지 너를 지키며 너를 이끌어 이 땅으로 돌아오게 할지라.", ref: "창세기 28:15" },
   { text: "두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라.", ref: "이사야 41:10" },
   { text: "여호와는 나의 목자시니 내게 부족함이 없으리로다.", ref: "시편 23:1" },
@@ -17,7 +17,6 @@ const VERSES = [
   { text: "항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라.", ref: "데살로니가전서 5:16-18" },
   { text: "아무 것도 염려하지 말고 다만 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라.", ref: "빌립보서 4:6" },
   { text: "강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라.", ref: "여호수아 1:9" },
-  // 추가 20개
   { text: "여호와는 마음이 상한 자를 가까이 하시고 충심으로 통회하는 자를 구원하시는도다.", ref: "시편 34:18" },
   { text: "우리가 알거니와 하나님을 사랑하는 자 곧 그의 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라.", ref: "로마서 8:28" },
   { text: "믿음은 바라는 것들의 실상이요 보이지 않는 것들의 증거니라.", ref: "히브리서 11:1" },
@@ -40,7 +39,7 @@ const VERSES = [
   { text: "사람이 감당할 시험 밖에는 너희가 당한 것이 없나니 하나님은 미쁘사 너희가 감당하지 못할 시험 당함을 허락하지 아니하시고.", ref: "고린도전서 10:13" }
 ];
 
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
+const Login: React.FC<LoginProps> = ({ onLogin, dataError }) => {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -72,6 +71,15 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         <p className="text-slate-500 font-black text-sm tracking-[0.2em] mt-2 uppercase">Manager</p>
       </div>
 
+      {dataError && (
+        <div className="w-full mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex flex-col gap-2">
+          <p className="text-red-600 text-xs font-black uppercase tracking-widest">⚠️ Data Sync Error</p>
+          <p className="text-red-500 text-[11px] leading-relaxed font-medium">
+            {dataError}
+          </p>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="w-full space-y-4">
         <div className="space-y-1">
           <input
@@ -99,9 +107,9 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
         <button
           type="submit"
-          disabled={!isFormValid}
+          disabled={!isFormValid || !!dataError}
           className={`w-full h-14 font-black text-lg rounded-2xl transition-all duration-300 mt-4 active:scale-95 shadow-xl ${
-            isFormValid 
+            (isFormValid && !dataError)
             ? 'bg-indigo-700 text-white hover:bg-indigo-800 shadow-indigo-200' 
             : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}

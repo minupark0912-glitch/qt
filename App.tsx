@@ -11,10 +11,16 @@ const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<UserData | null>(null);
   const [allUsers, setAllUsers] = useState<UserData[]>([]);
   const [authData, setAuthData] = useState<AuthData[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const initApp = async () => {
-      const { users, auth } = await fetchData();
+      const { users, auth, error } = await fetchData();
+      
+      if (error) {
+        setLoadError(error);
+      }
+      
       setAllUsers(users);
       setAuthData(auth);
       setIsLoading(false);
@@ -34,9 +40,8 @@ const App: React.FC = () => {
   }, []);
 
   const handleLogin = (name: string, pass: string) => {
-    // 데이터 자체가 로드되지 않은 경우 확인
     if (authData.length === 0) {
-      alert("데이터를 불러오지 못했습니다. 파일 경로(qt.jsonl)와 서버 상태를 확인해주세요.");
+      alert(loadError || "데이터를 아직 불러오는 중이거나 실패했습니다.");
       return false;
     }
 
@@ -85,7 +90,7 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[#fdfaf6] transition-colors duration-500">
       {!isLoggedIn ? (
-        <Login onLogin={handleLogin} />
+        <Login onLogin={handleLogin} dataError={loadError} />
       ) : (
         currentUser && <Dashboard user={currentUser} allUsers={allUsers} onLogout={handleLogout} />
       )}
