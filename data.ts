@@ -17,13 +17,9 @@ const getDayLabel = (dateStr: string): string => {
   }
 };
 
-export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[], error?: string }> => {
+export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[] }> => {
   try {
-    // public 폴더에 있는 파일은 도메인 루트(/)에서 바로 접근 가능합니다.
-    // 캐시로 인해 이전 404 결과가 남지 않도록 타임스탬프를 추가합니다.
     const targetPath = `/qt.jsonl?t=${Date.now()}`;
-    
-    console.log(`[DataLoad] 데이터 요청 시작: ${targetPath}`);
     
     const response = await fetch(targetPath, {
       method: 'GET',
@@ -34,22 +30,13 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
     });
 
     if (!response.ok) {
-      const errorMsg = `서버 응답 오류 (HTTP ${response.status})`;
-      console.error(`[DataLoad] 실패: ${errorMsg}`);
-      
-      if (response.status === 404) {
-        return { 
-          users: [], 
-          auth: [], 
-          error: "qt.jsonl 파일을 찾을 수 없습니다. (404 Error)\npublic 폴더 안에 파일이 있는지, 파일명이 정확히 'qt.jsonl' 인지 다시 한번 확인해주세요." 
-        };
-      }
-      return { users: [], auth: [], error: errorMsg };
+      console.error(`[DataLoad] HTTP Error: ${response.status}`);
+      return { users: [], auth: [] };
     }
 
     const text = await response.text();
     if (!text || text.trim().length === 0) {
-      return { users: [], auth: [], error: "파일을 찾았으나 내용이 비어있습니다." };
+      return { users: [], auth: [] };
     }
 
     const lines = text.split(/\r?\n/);
@@ -64,7 +51,6 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       try {
         item = JSON.parse(trimmedLine);
       } catch (e) {
-        console.warn(`[DataLoad] ${index + 1}번째 줄 JSON 파싱 실패:`, trimmedLine);
         return;
       }
 
@@ -146,14 +132,9 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       auth.push({ name, password });
     });
 
-    console.info(`[DataLoad] 성공: ${users.length}명의 데이터를 불러왔습니다.`);
     return { users, auth };
   } catch (error) {
-    console.error('[DataLoad] 네트워크/치명적 오류:', error);
-    return { 
-      users: [], 
-      auth: [], 
-      error: "데이터를 불러오는 중 네트워크 오류가 발생했습니다. 인터넷 연결이나 서버 상태를 확인해주세요." 
-    };
+    console.error('[DataLoad] Fatal Error:', error);
+    return { users: [], auth: [] };
   }
 };

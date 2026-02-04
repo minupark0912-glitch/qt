@@ -3,7 +3,6 @@ import React, { useState, useEffect } from 'react';
 
 interface LoginProps {
   onLogin: (name: string, pass: string) => boolean;
-  dataError?: string | null;
 }
 
 const VERSES = [
@@ -39,7 +38,7 @@ const VERSES = [
   { text: "사람이 감당할 시험 밖에는 너희가 당한 것이 없나니 하나님은 미쁘사 너희가 감당하지 못할 시험 당함을 허락하지 아니하시고.", ref: "고린도전서 10:13" }
 ];
 
-const Login: React.FC<LoginProps> = ({ onLogin, dataError }) => {
+const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -71,15 +70,6 @@ const Login: React.FC<LoginProps> = ({ onLogin, dataError }) => {
         <p className="text-slate-500 font-black text-sm tracking-[0.2em] mt-2 uppercase">Manager</p>
       </div>
 
-      {dataError && (
-        <div className="w-full mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex flex-col gap-2">
-          <p className="text-red-600 text-xs font-black uppercase tracking-widest">⚠️ Data Sync Error</p>
-          <p className="text-red-500 text-[11px] leading-relaxed font-medium">
-            {dataError}
-          </p>
-        </div>
-      )}
-
       <form onSubmit={handleSubmit} className="w-full space-y-4">
         <div className="space-y-1">
           <input
@@ -107,9 +97,9 @@ const Login: React.FC<LoginProps> = ({ onLogin, dataError }) => {
 
         <button
           type="submit"
-          disabled={!isFormValid || !!dataError}
+          disabled={!isFormValid}
           className={`w-full h-14 font-black text-lg rounded-2xl transition-all duration-300 mt-4 active:scale-95 shadow-xl ${
-            (isFormValid && !dataError)
+            isFormValid
             ? 'bg-indigo-700 text-white hover:bg-indigo-800 shadow-indigo-200' 
             : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}

@@ -11,15 +11,10 @@ const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<UserData | null>(null);
   const [allUsers, setAllUsers] = useState<UserData[]>([]);
   const [authData, setAuthData] = useState<AuthData[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const initApp = async () => {
-      const { users, auth, error } = await fetchData();
-      
-      if (error) {
-        setLoadError(error);
-      }
+      const { users, auth } = await fetchData();
       
       setAllUsers(users);
       setAuthData(auth);
@@ -40,11 +35,6 @@ const App: React.FC = () => {
   }, []);
 
   const handleLogin = (name: string, pass: string) => {
-    if (authData.length === 0) {
-      alert(loadError || "데이터를 아직 불러오는 중이거나 실패했습니다.");
-      return false;
-    }
-
     const trimmedName = name.trim();
     const trimmedPass = pass.trim();
     
@@ -90,7 +80,7 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[#fdfaf6] transition-colors duration-500">
       {!isLoggedIn ? (
-        <Login onLogin={handleLogin} dataError={loadError} />
+        <Login onLogin={handleLogin} />
       ) : (
         currentUser && <Dashboard user={currentUser} allUsers={allUsers} onLogout={handleLogout} />
       )}
