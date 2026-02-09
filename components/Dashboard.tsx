@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { UserData, WeekRecord, MonthGroup } from '../types';
-import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X, Flame, Trophy } from 'lucide-react';
+import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X, Flame } from 'lucide-react';
 import WeekDetail from './WeekDetail';
 
 interface DashboardProps {
@@ -47,14 +47,13 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
 
   // 전체 멤버 스트릭(Streak) 계산
   const streakInfo = useMemo(() => {
-    const allWeeksFlattened = user.months.flatMap(m => m.weeks);
-    const totalWeekCount = allWeeksFlattened.length;
-    
-    if (totalWeekCount === 0) return { streak: 0 };
+    // 모든 사용자의 주차 데이터를 일렬로 정렬
+    const sampleUserWeeks = allUsers[0]?.months.flatMap(m => m.weeks) || [];
+    if (sampleUserWeeks.length === 0) return { streak: 0 };
 
-    // 활동이 있는 마지막 주차 찾기
+    // 1. 실제로 활동이 있는 마지막 주차 찾기
     let lastActiveIdx = -1;
-    for (let i = totalWeekCount - 1; i >= 0; i--) {
+    for (let i = sampleUserWeeks.length - 1; i >= 0; i--) {
       const isAnyActivity = allUsers.some(u => {
         const uWeeks = u.months.flatMap(m => m.weeks);
         const w = uWeeks[i];
@@ -68,12 +67,15 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
 
     if (lastActiveIdx === -1) return { streak: 0 };
 
+    // 2. 역순으로 전원 성공 여부 체크
     let currentStreak = 0;
     for (let i = lastActiveIdx; i >= 0; i--) {
       const isAllSuccess = allUsers.every(u => {
         const userWeeks = u.months.flatMap(m => m.weeks);
         const w = userWeeks[i];
+        // 신규 멤버 등으로 해당 주차에 데이터가 없는 경우는 성공으로 간주(방해하지 않음)
         if (!w || w.isNotJoined) return true;
+        // 성공 기준: isUnmet(미달)이 false여야 함
         return !w.isUnmet;
       });
 
@@ -85,7 +87,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
     }
 
     return { streak: currentStreak };
-  }, [allUsers, user]);
+  }, [allUsers]);
 
   // 전체 멤버 정산 합계
   const allFineSummary = useMemo(() => {
@@ -109,18 +111,18 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
       {/* Header */}
       <div className="p-8 pb-6 flex items-center justify-between border-b-2 border-orange-100/50 bg-white sticky top-0 z-20">
         <div>
-          <h2 className="text-3xl font-black text-gray-900 leading-tight">
-            {user.name}
-          </h2>
-          <div className="flex items-center gap-2.5 mt-1">
-            <p className="text-orange-600 text-[11px] font-black uppercase tracking-[0.15em]">QT Progress Track</p>
+          <div className="flex items-center gap-3">
+            <h2 className="text-3xl font-black text-gray-900 leading-tight">
+              {user.name}
+            </h2>
             {streakInfo.streak > 0 && (
-              <div className="flex items-center gap-1.5 px-2 py-0.5 bg-orange-50 text-orange-600 rounded-full animate-pulse border border-orange-100 shadow-sm shadow-orange-100">
-                <Flame size={12} className="fill-orange-600" />
-                <span className="text-[10px] font-black tracking-tight">{streakInfo.streak}</span>
+              <div className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 text-orange-600 rounded-full animate-pulse border border-orange-100 shadow-sm shadow-orange-100">
+                <Flame size={14} className="fill-orange-600" />
+                <span className="text-xs font-black tracking-tighter">{streakInfo.streak}</span>
               </div>
             )}
           </div>
+          <p className="text-orange-600 text-[10px] font-black uppercase tracking-[0.15em] mt-1">QT Progress Track</p>
         </div>
         <div className="flex items-center gap-2">
           <button 
@@ -163,14 +165,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2.5">
                         <span className="font-black text-gray-900 text-xl">{week.displayId}주차</span>
-                        <div className={`px-2.5 py-1 rounded-full text-xs font-black uppercase flex items-center justify-center tracking-wider ${
+                        <div className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center justify-center tracking-wider ${
                           week.isNotJoined
                           ? 'bg-slate-100 text-slate-500'
                           : week.isUnmet 
                           ? 'bg-red-100 text-red-700' 
                           : 'bg-indigo-100 text-indigo-700'
                         }`}>
-                          {week.isNotJoined ? '-' : (week.isUnmet ? '🥲' : '성공')}
+                          {week.isNotJoined ? '-' : (week.isUnmet ? '미달' : '성공')}
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-500 font-bold tracking-tight">{week.weekRange}</p>

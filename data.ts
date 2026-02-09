@@ -18,15 +18,11 @@ const getDayLabel = (dateStr: string): string => {
 };
 
 export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[] }> => {
-  // 환경변수를 설정해두었다면 그것을 쓰고, 없다면 실제 Vercel 주소를 입력하세요.
-  const VERCEL_URL = 'https://qt-vert-ten.vercel.app'; 
-
-  // AI Studio Preview 및 다양한 환경에 대응하기 위한 후보 경로들
+  // 다양한 호스팅 환경에 대응하기 위한 경로 리스트
   const pathsToTry = [
-    './qt.jsonl',                              // 1. 현재 경로 (상대)
-    '/qt.jsonl',                               // 2. 루트 경로 (Vercel 내부)
-    `${VERCEL_URL}/qt.jsonl`,                  // 3. 외부 Vercel 주소 (AI Studio 대응)
-    'public/qt.jsonl'                          // 4. 로컬 개발 환경
+    'qt.jsonl',
+    './qt.jsonl',
+    '/qt.jsonl'
   ];
   
   let response: Response | null = null;
@@ -36,45 +32,47 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
   
   for (const path of pathsToTry) {
     try {
-      const targetUrl = path.includes('?') ? `${path}&t=${timestamp}` : `${path}?t=${timestamp}`;
-      console.log(`[DataLoad] 시도 중: ${targetUrl}`);
-      
+      // 캐시 방지를 위해 타임스탬프 추가
+      const targetUrl = `${path}?t=${timestamp}`;
       const res = await fetch(targetUrl, {
         method: 'GET',
-        headers: {
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
+        headers: { 'Cache-Control': 'no-cache' }
       });
 
       if (res.ok) {
         const contentType = res.headers.get("content-type") || "";
-        // 404 페이지가 HTML(200 OK)로 오는 경우를 걸러냄
+        // 일부 서버는 404일 때 HTML 페이지를 200 OK로 주므로 이를 걸러냄
         if (contentType.includes("text/html")) {
-          console.warn(`[DataLoad] HTML 응답 무시: ${path}`);
           continue;
         }
-        
-        console.log(`[DataLoad] 파일 연결 성공: ${path}`);
         response = res;
+        console.log(`[DataLoad] 성공: ${path}`);
         break;
       }
     } catch (e) {
-      console.warn(`[DataLoad] 실패 (${path}):`, e);
+      console.warn(`[DataLoad] 시도 실패 (${path}):`, e);
       continue;
     }
   }
 
+  // 모든 경로 실패 시 마지막 수단으로 외부 Vercel 주소 시도 (CORS 허용 시)
+  if (!response) {
+    try {
+      const backupUrl = `https://qt-vert-ten.vercel.app/qt.jsonl?t=${timestamp}`;
+      const res = await fetch(backupUrl);
+      if (res.ok) response = res;
+    } catch (e) {
+      console.error('[DataLoad] 백업 경로까지 모두 실패했습니다.');
+    }
+  }
+
   if (!response || !response.ok) {
-    console.error('[DataLoad] 모든 경로에서 데이터를 찾지 못했습니다.');
     return { users: [], auth: [] };
   }
 
   try {
     const text = await response.text();
-    if (!text || text.trim().length === 0) {
-      return { users: [], auth: [] };
-    }
+    if (!text || text.trim().length === 0) return { users: [], auth: [] };
 
     const lines = text.split(/\r?\n/);
     const users: UserData[] = [];
@@ -119,6 +117,7 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
           tempTotal = parseFloat(item[key]) || 0;
         } 
         else if (key.includes('미달') || key.includes('조건만족')) {
+          // 'o'가 미달(Failure)임을 의미한다고 가정
           tempUnmet = item[key] === 'o';
         } 
         else if (key.includes('벌금납부')) {
@@ -151,14 +150,9 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
       });
 
       const months: MonthGroup[] = Object.entries(monthsMap).map(([monthName, monthWeeks]) => {
-        const weeksWithDisplayId = monthWeeks.map((mw, idx) => ({
-          ...mw,
-          displayId: idx + 1
-        }));
-        
         return {
           monthName,
-          weeks: weeksWithDisplayId
+          weeks: monthWeeks.map((mw, idx) => ({ ...mw, displayId: idx + 1 }))
         };
       });
 
@@ -171,7 +165,7 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
 
     return { users, auth };
   } catch (error) {
-    console.error('[DataLoad] 텍스트 파싱 오류:', error);
+    console.error('[DataLoad] 파싱 오류:', error);
     return { users: [], auth: [] };
   }
 };
