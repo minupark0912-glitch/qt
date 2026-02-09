@@ -45,16 +45,13 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
     return { toPay, paid };
   }, [user]);
 
-  // 전체 멤버 정산 및 스트릭(Streak) 계산
+  // 전체 멤버 스트릭(Streak) 계산
   const streakInfo = useMemo(() => {
-    // 1. 데이터 평면화 (모든 유저의 주차 리스트 확보)
     const allWeeksFlattened = user.months.flatMap(m => m.weeks);
     const totalWeekCount = allWeeksFlattened.length;
     
-    if (totalWeekCount === 0) return { streak: 0, isLatestWeekSuccess: false };
+    if (totalWeekCount === 0) return { streak: 0 };
 
-    // 2. 실제로 활동이 있는 마지막 주차(Current Active Week) 찾기
-    // 데이터 끝에 미리 만들어둔 빈 주차가 있을 수 있으므로, 누군가 한 명이라도 QT를 한 주차를 찾음
     let lastActiveIdx = -1;
     for (let i = totalWeekCount - 1; i >= 0; i--) {
       const isAnyActivity = allUsers.some(u => {
@@ -68,36 +65,25 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
       }
     }
 
-    // 활동 중인 주차가 전혀 없다면 종료
-    if (lastActiveIdx === -1) return { streak: 0, isLatestWeekSuccess: false };
+    if (lastActiveIdx === -1) return { streak: 0 };
 
     let currentStreak = 0;
-    
-    // 3. 찾은 활성 주차부터 역순으로 '전원 성공' 여부 체크
     for (let i = lastActiveIdx; i >= 0; i--) {
       const isAllSuccess = allUsers.every(u => {
         const userWeeks = u.months.flatMap(m => m.weeks);
         const w = userWeeks[i];
-        
-        // 데이터가 없는 주차나 참여 전(신규 멤버 등)인 경우는 성공 방해 요소에서 제외
         if (!w || w.isNotJoined) return true;
-        
-        // 성공 기준: 데이터의 '미달' 항목이 false여야 함
         return !w.isUnmet;
       });
 
       if (isAllSuccess) {
         currentStreak++;
       } else {
-        // 단 한 주라도 전원 성공이 아니면 스트릭 끊김
         break;
       }
     }
 
-    return { 
-      streak: currentStreak, 
-      isLatestWeekSuccess: currentStreak > 0 
-    };
+    return { streak: currentStreak };
   }, [allUsers, user]);
 
   // 전체 멤버 정산 합계
@@ -125,7 +111,15 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
           <h2 className="text-3xl font-black text-gray-900 leading-tight">
             {user.name}
           </h2>
-          <p className="text-orange-600 text-[11px] font-black mt-1 uppercase tracking-[0.15em]">QT Progress Track</p>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-orange-600 text-[11px] font-black uppercase tracking-[0.15em]">QT Progress Track</p>
+            {streakInfo.streak > 0 && (
+              <div className="flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-black animate-pulse border border-indigo-100">
+                <Sparkles size={10} className="fill-indigo-600" />
+                <span>{streakInfo.streak}주 연속 전원 성공</span>
+              </div>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button 
@@ -145,34 +139,6 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
 
       {/* Main Content */}
       <div className="flex-1 p-6 space-y-6 overflow-y-auto max-h-[75vh]">
-        
-        {/* Celebration Banner: 전원 성공 시 표시 */}
-        {streakInfo.streak > 0 && (
-          <div className="relative overflow-hidden bg-gradient-to-br from-indigo-600 to-violet-700 rounded-[32px] p-6 shadow-xl shadow-indigo-200 animate-in zoom-in duration-500">
-            <div className="absolute -right-4 -top-4 opacity-20 transform rotate-12">
-              <Trophy size={100} className="text-white" />
-            </div>
-            <div className="relative z-10 flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-white/20 rounded-lg">
-                  <Sparkles size={18} className="text-yellow-300 fill-yellow-300" />
-                </div>
-                <span className="text-indigo-100 text-xs font-black uppercase tracking-widest">Great Together!</span>
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-white leading-tight">
-                  우리 모두 {streakInfo.streak}주 연속<br />
-                  <span className="text-yellow-300">성공 기준</span>을 달성했어요! 🎉
-                </h3>
-                <p className="text-indigo-100/80 text-[11px] font-medium mt-2 leading-relaxed">
-                  단톡방 멤버 모두가 한 마음으로 승리하고 있습니다. <br />
-                  이 귀한 흐름이 끊기지 않도록 서로 응원해요!
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
         {user.months.map((month: MonthGroup) => (
           <div key={month.monthName} className="space-y-4">
             <button 
