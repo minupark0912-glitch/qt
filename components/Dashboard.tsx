@@ -45,51 +45,39 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
     return { toPay, paid };
   }, [user]);
 
-  // 전체 멤버 스트릭(Streak) 계산
-  const streakInfo = useMemo(() => {
-    // 모든 사용자의 주차 데이터를 일렬로 정렬
-    const sampleUserWeeks = allUsers[0]?.months.flatMap(m => m.weeks) || [];
-    if (sampleUserWeeks.length === 0) return { streak: 0 };
+  // 개인 스트릭(Streak) 계산 로직
+  const individualStreak = useMemo(() => {
+    const allMyWeeks = user.months.flatMap(m => m.weeks);
+    if (allMyWeeks.length === 0) return 0;
 
-    // 1. 실제로 활동이 있는 마지막 주차 찾기
-    let lastActiveIdx = -1;
-    for (let i = sampleUserWeeks.length - 1; i >= 0; i--) {
-      const isAnyActivity = allUsers.some(u => {
-        const uWeeks = u.months.flatMap(m => m.weeks);
-        const w = uWeeks[i];
-        return w && !w.isNotJoined && w.total > 0;
-      });
-      if (isAnyActivity) {
-        lastActiveIdx = i;
+    // 1. 실제로 데이터가 있는 마지막 주차부터 시작 (미래 주차 제외)
+    let lastDataIdx = -1;
+    for (let i = allMyWeeks.length - 1; i >= 0; i--) {
+      if (!allMyWeeks[i].isNotJoined && allMyWeeks[i].total > 0) {
+        lastDataIdx = i;
         break;
       }
     }
 
-    if (lastActiveIdx === -1) return { streak: 0 };
+    if (lastDataIdx === -1) return 0;
 
-    // 2. 역순으로 전원 성공 여부 체크
-    let currentStreak = 0;
-    for (let i = lastActiveIdx; i >= 0; i--) {
-      const isAllSuccess = allUsers.every(u => {
-        const userWeeks = u.months.flatMap(m => m.weeks);
-        const w = userWeeks[i];
-        // 신규 멤버 등으로 해당 주차에 데이터가 없는 경우는 성공으로 간주(방해하지 않음)
-        if (!w || w.isNotJoined) return true;
-        // 성공 기준: isUnmet(미달)이 false여야 함
-        return !w.isUnmet;
-      });
-
-      if (isAllSuccess) {
-        currentStreak++;
+    // 2. 역순으로 성공 횟수 카운트
+    let streak = 0;
+    for (let i = lastDataIdx; i >= 0; i--) {
+      const w = allMyWeeks[i];
+      if (w.isNotJoined) continue; // 참여 전 주차는 건너뜀
+      
+      if (!w.isUnmet) {
+        streak++;
       } else {
-        break;
+        break; // 성공이 끊기면 중단
       }
     }
 
-    return { streak: currentStreak };
-  }, [allUsers]);
+    return streak;
+  }, [user]);
 
-  // 전체 멤버 정산 합계
+  // 전체 멤버 정산 합계 (요약 모달용)
   const allFineSummary = useMemo(() => {
     let toPay = 0;
     let paid = 0;
@@ -111,14 +99,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
       {/* Header */}
       <div className="p-8 pb-6 flex items-center justify-between border-b-2 border-orange-100/50 bg-white sticky top-0 z-20">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <h2 className="text-3xl font-black text-gray-900 leading-tight">
               {user.name}
             </h2>
-            {streakInfo.streak > 0 && (
-              <div className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 text-orange-600 rounded-full animate-pulse border border-orange-100 shadow-sm shadow-orange-100">
+            {individualStreak > 0 && (
+              <div className="flex items-center gap-1 px-3 py-1 bg-orange-50 text-orange-600 rounded-full animate-pulse border border-orange-100 shadow-sm shadow-orange-100">
                 <Flame size={14} className="fill-orange-600" />
-                <span className="text-xs font-black tracking-tighter">{streakInfo.streak}</span>
+                <span className="text-[11px] font-black tracking-tight">{individualStreak}주 연속</span>
               </div>
             )}
           </div>
