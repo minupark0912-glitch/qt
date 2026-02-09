@@ -47,36 +47,57 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
 
   // 전체 멤버 정산 및 스트릭(Streak) 계산
   const streakInfo = useMemo(() => {
-    // 1. 모든 주차 데이터를 평면화하여 정렬 (가장 최근이 마지막)
-    // 주차 매칭을 위해 weekRange를 키로 사용하거나 단순히 인덱스를 활용
-    // 여기서는 데이터 구조상 인덱스가 동일하다고 가정
+    // 1. 데이터 평면화 (모든 유저의 주차 리스트 확보)
     const allWeeksFlattened = user.months.flatMap(m => m.weeks);
     const totalWeekCount = allWeeksFlattened.length;
     
-    let currentStreak = 0;
-    let isLatestWeekSuccess = false;
+    if (totalWeekCount === 0) return { streak: 0, isLatestWeekSuccess: false };
 
-    // 역순으로 탐색하며 전원 2회 이상 달성 확인
+    // 2. 실제로 활동이 있는 마지막 주차(Current Active Week) 찾기
+    // 데이터 끝에 미리 만들어둔 빈 주차가 있을 수 있으므로, 누군가 한 명이라도 QT를 한 주차를 찾음
+    let lastActiveIdx = -1;
     for (let i = totalWeekCount - 1; i >= 0; i--) {
-      const isAllSuccess = allUsers.every(u => {
-        // 해당 주차 찾기 (flattened index 기준)
-        const userWeeks = u.months.flatMap(m => m.weeks);
-        const w = userWeeks[i];
-        if (!w) return true; // 데이터가 없으면 통과
-        if (w.isNotJoined) return true; // 참여 전이면 통과
-        return w.total >= 2;
+      const isAnyActivity = allUsers.some(u => {
+        const uWeeks = u.months.flatMap(m => m.weeks);
+        const w = uWeeks[i];
+        return w && !w.isNotJoined && w.total > 0;
       });
-
-      if (isAllSuccess) {
-        currentStreak++;
-        if (i === totalWeekCount - 1) isLatestWeekSuccess = true;
-      } else {
-        // 한 주라도 실패하면 스트릭 중단
+      if (isAnyActivity) {
+        lastActiveIdx = i;
         break;
       }
     }
 
-    return { streak: currentStreak, isLatestWeekSuccess };
+    // 활동 중인 주차가 전혀 없다면 종료
+    if (lastActiveIdx === -1) return { streak: 0, isLatestWeekSuccess: false };
+
+    let currentStreak = 0;
+    
+    // 3. 찾은 활성 주차부터 역순으로 '전원 성공' 여부 체크
+    for (let i = lastActiveIdx; i >= 0; i--) {
+      const isAllSuccess = allUsers.every(u => {
+        const userWeeks = u.months.flatMap(m => m.weeks);
+        const w = userWeeks[i];
+        
+        // 데이터가 없는 주차나 참여 전(신규 멤버 등)인 경우는 성공 방해 요소에서 제외
+        if (!w || w.isNotJoined) return true;
+        
+        // 성공 기준: 데이터의 '미달' 항목이 false여야 함
+        return !w.isUnmet;
+      });
+
+      if (isAllSuccess) {
+        currentStreak++;
+      } else {
+        // 단 한 주라도 전원 성공이 아니면 스트릭 끊김
+        break;
+      }
+    }
+
+    return { 
+      streak: currentStreak, 
+      isLatestWeekSuccess: currentStreak > 0 
+    };
   }, [allUsers, user]);
 
   // 전체 멤버 정산 합계
@@ -125,7 +146,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
       {/* Main Content */}
       <div className="flex-1 p-6 space-y-6 overflow-y-auto max-h-[75vh]">
         
-        {/* Celebration Banner: 전원 2회 이상 성공 시 표시 */}
+        {/* Celebration Banner: 전원 성공 시 표시 */}
         {streakInfo.streak > 0 && (
           <div className="relative overflow-hidden bg-gradient-to-br from-indigo-600 to-violet-700 rounded-[32px] p-6 shadow-xl shadow-indigo-200 animate-in zoom-in duration-500">
             <div className="absolute -right-4 -top-4 opacity-20 transform rotate-12">
@@ -141,11 +162,11 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
               <div>
                 <h3 className="text-xl font-black text-white leading-tight">
                   우리 모두 {streakInfo.streak}주 연속<br />
-                  <span className="text-yellow-300">2회 이상</span> 성공했어요! 🎉
+                  <span className="text-yellow-300">성공 기준</span>을 달성했어요! 🎉
                 </h3>
                 <p className="text-indigo-100/80 text-[11px] font-medium mt-2 leading-relaxed">
-                  단톡방 멤버 모두가 마음을 모아 영성을 관리하고 있습니다. <br />
-                  이번 주도 서로 격려하며 함께 가요!
+                  단톡방 멤버 모두가 한 마음으로 승리하고 있습니다. <br />
+                  이 귀한 흐름이 끊기지 않도록 서로 응원해요!
                 </p>
               </div>
             </div>
