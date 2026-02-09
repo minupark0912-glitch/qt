@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { UserData, WeekRecord, MonthGroup } from '../types';
-import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X, Sparkles, Trophy } from 'lucide-react';
+import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X, Flame, Trophy } from 'lucide-react';
 import WeekDetail from './WeekDetail';
 
 interface DashboardProps {
@@ -52,6 +52,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
     
     if (totalWeekCount === 0) return { streak: 0 };
 
+    // 활동이 있는 마지막 주차 찾기
     let lastActiveIdx = -1;
     for (let i = totalWeekCount - 1; i >= 0; i--) {
       const isAnyActivity = allUsers.some(u => {
@@ -111,12 +112,12 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
           <h2 className="text-3xl font-black text-gray-900 leading-tight">
             {user.name}
           </h2>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-2.5 mt-1">
             <p className="text-orange-600 text-[11px] font-black uppercase tracking-[0.15em]">QT Progress Track</p>
             {streakInfo.streak > 0 && (
-              <div className="flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-black animate-pulse border border-indigo-100">
-                <Sparkles size={10} className="fill-indigo-600" />
-                <span>{streakInfo.streak}주 연속 전원 성공</span>
+              <div className="flex items-center gap-1.5 px-2 py-0.5 bg-orange-50 text-orange-600 rounded-full animate-pulse border border-orange-100 shadow-sm shadow-orange-100">
+                <Flame size={12} className="fill-orange-600" />
+                <span className="text-[10px] font-black tracking-tight">{streakInfo.streak}</span>
               </div>
             )}
           </div>
