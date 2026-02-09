@@ -18,60 +18,59 @@ const getDayLabel = (dateStr: string): string => {
 };
 
 export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[] }> => {
-  // 현재 실행 중인 페이지의 경로를 파악 (AI Studio Preview 등 환경 대응)
-  const currentPath = window.location.pathname;
-  const basePath = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
-  
-  // 탐색할 경로 리스트 (상대 경로를 우선순위로 둠)
+  // 환경변수를 설정해두었다면 그것을 쓰고, 없다면 실제 Vercel 주소를 입력하세요.
+  const VERCEL_URL = 'https://qt-vert-ten.vercel.app'; 
+
+  // AI Studio Preview 및 다양한 환경에 대응하기 위한 후보 경로들
   const pathsToTry = [
-    'public/qt.jsonl',      // AI Studio (상대)
-    'qt.jsonl',             // Vercel (상대)
-    './public/qt.jsonl',    // 명시적 상대
-    './qt.jsonl',           // 명시적 상대
-    `${basePath}public/qt.jsonl`, // 계산된 경로 1
-    `${basePath}qt.jsonl`,        // 계산된 경로 2
-    '/qt.jsonl',            // 절대 경로 (Vercel/Local Root)
-    '/public/qt.jsonl'      // 절대 경로 (Public Root)
+    './qt.jsonl',                              // 1. 현재 경로 (상대)
+    '/qt.jsonl',                               // 2. 루트 경로 (Vercel 내부)
+    `${VERCEL_URL}/qt.jsonl`,                  // 3. 외부 Vercel 주소 (AI Studio 대응)
+    'public/qt.jsonl'                          // 4. 로컬 개발 환경
   ];
   
   let response: Response | null = null;
   const timestamp = Date.now();
 
-  try {
-    console.log(`[DataLoad] 데이터 탐색 시작 (Base: ${basePath})`);
-    
-    for (const path of pathsToTry) {
-      try {
-        const targetUrl = `${path}?t=${timestamp}`;
-        const res = await fetch(targetUrl, {
-          method: 'GET',
-          headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          }
-        });
-
-        if (res.ok) {
-          const contentType = res.headers.get("content-type") || "";
-          // 404 페이지가 HTML로 리다이렉트 되는 경우(SPA 설정)를 걸러냄
-          if (contentType.includes("text/html")) {
-            continue;
-          }
-          
-          console.log(`[DataLoad] 파일 발견: ${path}`);
-          response = res;
-          break;
+  console.log(`[DataLoad] 데이터 탐색 시작...`);
+  
+  for (const path of pathsToTry) {
+    try {
+      const targetUrl = path.includes('?') ? `${path}&t=${timestamp}` : `${path}?t=${timestamp}`;
+      console.log(`[DataLoad] 시도 중: ${targetUrl}`);
+      
+      const res = await fetch(targetUrl, {
+        method: 'GET',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
         }
-      } catch (e) {
-        continue;
+      });
+
+      if (res.ok) {
+        const contentType = res.headers.get("content-type") || "";
+        // 404 페이지가 HTML(200 OK)로 오는 경우를 걸러냄
+        if (contentType.includes("text/html")) {
+          console.warn(`[DataLoad] HTML 응답 무시: ${path}`);
+          continue;
+        }
+        
+        console.log(`[DataLoad] 파일 연결 성공: ${path}`);
+        response = res;
+        break;
       }
+    } catch (e) {
+      console.warn(`[DataLoad] 실패 (${path}):`, e);
+      continue;
     }
+  }
 
-    if (!response || !response.ok) {
-      console.warn('[DataLoad] 파일을 찾을 수 없습니다.');
-      return { users: [], auth: [] };
-    }
+  if (!response || !response.ok) {
+    console.error('[DataLoad] 모든 경로에서 데이터를 찾지 못했습니다.');
+    return { users: [], auth: [] };
+  }
 
+  try {
     const text = await response.text();
     if (!text || text.trim().length === 0) {
       return { users: [], auth: [] };
@@ -172,7 +171,7 @@ export const fetchData = async (): Promise<{ users: UserData[], auth: AuthData[]
 
     return { users, auth };
   } catch (error) {
-    console.error('[DataLoad] 치명적 오류:', error);
+    console.error('[DataLoad] 텍스트 파싱 오류:', error);
     return { users: [], auth: [] };
   }
 };
