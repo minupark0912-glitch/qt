@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { UserData, WeekRecord, MonthGroup } from '../types';
-import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X } from 'lucide-react';
+import { LogOut, ChevronRight, ChevronDown, Wallet, Calendar, BarChart3, Users, X, Sparkles, Trophy } from 'lucide-react';
 import WeekDetail from './WeekDetail';
 
 interface DashboardProps {
@@ -31,35 +31,75 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
   const FINE_PER_WEEK = 3000;
   
   // 개인 정산 계산
-  let myFineToPay = 0;
-  let myFinePaid = 0;
-  user.months.forEach(month => {
-    month.weeks.forEach(week => {
-      if (week.isUnmet) {
-        myFineToPay += FINE_PER_WEEK;
-        if (week.isFinePaid) myFinePaid += FINE_PER_WEEK;
-      }
-    });
-  });
-
-  // 전체 멤버 정산 계산
-  let allFineToPay = 0;
-  let allFinePaid = 0;
-  allUsers.forEach(u => {
-    u.months.forEach(m => {
-      m.weeks.forEach(w => {
-        if (w.isUnmet) {
-          allFineToPay += FINE_PER_WEEK;
-          if (w.isFinePaid) allFinePaid += FINE_PER_WEEK;
+  const myFineInfo = useMemo(() => {
+    let toPay = 0;
+    let paid = 0;
+    user.months.forEach(month => {
+      month.weeks.forEach(week => {
+        if (week.isUnmet) {
+          toPay += FINE_PER_WEEK;
+          if (week.isFinePaid) paid += FINE_PER_WEEK;
         }
       });
     });
-  });
+    return { toPay, paid };
+  }, [user]);
+
+  // 전체 멤버 정산 및 스트릭(Streak) 계산
+  const streakInfo = useMemo(() => {
+    // 1. 모든 주차 데이터를 평면화하여 정렬 (가장 최근이 마지막)
+    // 주차 매칭을 위해 weekRange를 키로 사용하거나 단순히 인덱스를 활용
+    // 여기서는 데이터 구조상 인덱스가 동일하다고 가정
+    const allWeeksFlattened = user.months.flatMap(m => m.weeks);
+    const totalWeekCount = allWeeksFlattened.length;
+    
+    let currentStreak = 0;
+    let isLatestWeekSuccess = false;
+
+    // 역순으로 탐색하며 전원 2회 이상 달성 확인
+    for (let i = totalWeekCount - 1; i >= 0; i--) {
+      const isAllSuccess = allUsers.every(u => {
+        // 해당 주차 찾기 (flattened index 기준)
+        const userWeeks = u.months.flatMap(m => m.weeks);
+        const w = userWeeks[i];
+        if (!w) return true; // 데이터가 없으면 통과
+        if (w.isNotJoined) return true; // 참여 전이면 통과
+        return w.total >= 2;
+      });
+
+      if (isAllSuccess) {
+        currentStreak++;
+        if (i === totalWeekCount - 1) isLatestWeekSuccess = true;
+      } else {
+        // 한 주라도 실패하면 스트릭 중단
+        break;
+      }
+    }
+
+    return { streak: currentStreak, isLatestWeekSuccess };
+  }, [allUsers, user]);
+
+  // 전체 멤버 정산 합계
+  const allFineSummary = useMemo(() => {
+    let toPay = 0;
+    let paid = 0;
+    allUsers.forEach(u => {
+      u.months.forEach(m => {
+        m.weeks.forEach(w => {
+          if (w.isUnmet) {
+            toPay += FINE_PER_WEEK;
+            if (w.isFinePaid) paid += FINE_PER_WEEK;
+          }
+        });
+      });
+    });
+    return { toPay, paid };
+  }, [allUsers]);
 
   return (
     <div className="w-full max-w-md mx-auto min-h-[90vh] sm:min-h-0 bg-white flex flex-col rounded-[40px] overflow-hidden shadow-2xl shadow-orange-300/40 border border-orange-200/50 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Header */}
-      <div className="p-8 pb-8 flex items-center justify-between border-b-2 border-orange-100/50 bg-white sticky top-0 z-20">
+      <div className="p-8 pb-6 flex items-center justify-between border-b-2 border-orange-100/50 bg-white sticky top-0 z-20">
         <div>
           <h2 className="text-3xl font-black text-gray-900 leading-tight">
             {user.name}
@@ -69,14 +109,12 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
         <div className="flex items-center gap-2">
           <button 
             onClick={() => setShowAllSummary(true)}
-            title="전체 요약"
             className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
           >
             <BarChart3 size={22} />
           </button>
           <button 
             onClick={onLogout}
-            title="로그아웃"
             className="p-3 bg-orange-100 text-orange-600 rounded-2xl hover:bg-orange-600 hover:text-white transition-all shadow-sm"
           >
             <LogOut size={22} />
@@ -85,7 +123,35 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 p-6 space-y-8 overflow-y-auto max-h-[70vh]">
+      <div className="flex-1 p-6 space-y-6 overflow-y-auto max-h-[75vh]">
+        
+        {/* Celebration Banner: 전원 2회 이상 성공 시 표시 */}
+        {streakInfo.streak > 0 && (
+          <div className="relative overflow-hidden bg-gradient-to-br from-indigo-600 to-violet-700 rounded-[32px] p-6 shadow-xl shadow-indigo-200 animate-in zoom-in duration-500">
+            <div className="absolute -right-4 -top-4 opacity-20 transform rotate-12">
+              <Trophy size={100} className="text-white" />
+            </div>
+            <div className="relative z-10 flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-white/20 rounded-lg">
+                  <Sparkles size={18} className="text-yellow-300 fill-yellow-300" />
+                </div>
+                <span className="text-indigo-100 text-xs font-black uppercase tracking-widest">Great Together!</span>
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-white leading-tight">
+                  우리 모두 {streakInfo.streak}주 연속<br />
+                  <span className="text-yellow-300">2회 이상</span> 성공했어요! 🎉
+                </h3>
+                <p className="text-indigo-100/80 text-[11px] font-medium mt-2 leading-relaxed">
+                  단톡방 멤버 모두가 마음을 모아 영성을 관리하고 있습니다. <br />
+                  이번 주도 서로 격려하며 함께 가요!
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {user.months.map((month: MonthGroup) => (
           <div key={month.monthName} className="space-y-4">
             <button 
@@ -144,33 +210,33 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
         ))}
 
         {/* My Fine Summary Section */}
-        <div className="mt-8 bg-indigo-700 rounded-[36px] p-8 shadow-2xl shadow-indigo-300/40 space-y-6">
+        <div className="mt-4 bg-orange-500 rounded-[36px] p-8 shadow-2xl shadow-orange-200 space-y-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-white/20 rounded-xl">
               <Calendar className="text-white" size={20} />
             </div>
-            <h3 className="text-xl font-black text-white">정산 요약</h3>
+            <h3 className="text-xl font-black text-white">나의 정산 요약</h3>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white/10 p-5 rounded-3xl border border-white/5 space-y-1">
-              <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">누적 벌금</span>
+              <span className="text-[11px] text-orange-100 font-black uppercase tracking-[0.1em]">누적 벌금</span>
               <span className="text-2xl font-black text-white block">
-                {myFineToPay.toLocaleString()}원
+                {myFineInfo.toPay.toLocaleString()}원
               </span>
             </div>
             <div className="bg-white/10 p-5 rounded-3xl border border-white/5 space-y-1">
-              <span className="text-[11px] text-indigo-100 font-black uppercase tracking-[0.1em]">납부 완료</span>
+              <span className="text-[11px] text-orange-100 font-black uppercase tracking-[0.1em]">납부 완료</span>
               <span className="text-2xl font-black text-white block">
-                {myFinePaid.toLocaleString()}원
+                {myFineInfo.paid.toLocaleString()}원
               </span>
             </div>
           </div>
           
-          {myFineToPay > myFinePaid && (
-            <div className="bg-orange-500/20 border border-orange-500/30 p-4 rounded-2xl text-center">
-              <p className="text-orange-100 font-bold text-xs uppercase tracking-widest">
-                미납 벌금: {(myFineToPay - myFinePaid).toLocaleString()}원
+          {myFineInfo.toPay > myFineInfo.paid && (
+            <div className="bg-white/20 border border-white/30 p-4 rounded-2xl text-center">
+              <p className="text-white font-bold text-xs uppercase tracking-widest">
+                미납 벌금: {(myFineInfo.toPay - myFineInfo.paid).toLocaleString()}원
               </p>
             </div>
           )}
@@ -199,15 +265,15 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
             <div className="space-y-4">
               <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-500">총 누적 벌금</span>
-                <span className="text-xl font-black text-indigo-700">{allFineToPay.toLocaleString()}원</span>
+                <span className="text-xl font-black text-indigo-700">{allFineSummary.toPay.toLocaleString()}원</span>
               </div>
               <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-500">총 납부 금액</span>
-                <span className="text-xl font-black text-emerald-600">{allFinePaid.toLocaleString()}원</span>
+                <span className="text-xl font-black text-emerald-600">{allFineSummary.paid.toLocaleString()}원</span>
               </div>
               <div className="bg-orange-50 p-5 rounded-3xl border border-orange-100 flex items-center justify-between">
                 <span className="text-sm font-bold text-orange-600">남은 잔액</span>
-                <span className="text-xl font-black text-orange-700">{(allFineToPay - allFinePaid).toLocaleString()}원</span>
+                <span className="text-xl font-black text-orange-700">{(allFineSummary.toPay - allFineSummary.paid).toLocaleString()}원</span>
               </div>
             </div>
 
