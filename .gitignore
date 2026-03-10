@@ -13,6 +13,15 @@ dist-ssr
 *.local
 .env
 .env.*
+qt.csv
+build_check.js
+excel-to-jsonl.js
+fix.js
+fix_jsonl.js
+name_dumper.js
+test_console.js
+test_decode.js
+public/qt.jsonl
 
 # Editor directories and files
 .vscode/*
