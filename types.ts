@@ -24,6 +24,7 @@ export interface MonthGroup {
 export interface UserData {
   name: string;
   months: MonthGroup[];
+  finePaidAmount: number;
 }
 
 export interface AuthData {

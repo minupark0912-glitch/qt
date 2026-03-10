@@ -33,16 +33,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
   // 개인 정산 계산
   const myFineInfo = useMemo(() => {
     let toPay = 0;
-    let paid = 0;
     user.months.forEach(month => {
       month.weeks.forEach(week => {
         if (week.isUnmet) {
           toPay += FINE_PER_WEEK;
-          if (week.isFinePaid) paid += FINE_PER_WEEK;
         }
       });
     });
-    return { toPay, paid };
+    return { toPay, paid: user.finePaidAmount };
   }, [user]);
 
   // 개인 스트릭(Streak) 계산 로직
@@ -82,11 +80,11 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
     let toPay = 0;
     let paid = 0;
     allUsers.forEach(u => {
+      paid += u.finePaidAmount;
       u.months.forEach(m => {
         m.weeks.forEach(w => {
           if (w.isUnmet) {
             toPay += FINE_PER_WEEK;
-            if (w.isFinePaid) paid += FINE_PER_WEEK;
           }
         });
       });
@@ -160,7 +158,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, allUsers, onLogout }) => {
                           ? 'bg-red-100 text-red-700' 
                           : 'bg-indigo-100 text-indigo-700'
                         }`}>
-                          {week.isNotJoined ? '-' : (week.isUnmet ? '미달' : '성공')}
+                          {week.isNotJoined ? '-' : (week.isUnmet ? '🥲' : '성공')}
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-500 font-bold tracking-tight">{week.weekRange}</p>

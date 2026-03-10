@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import { UserData, AuthData } from './types';
-import { fetchData } from './data';
+import { fetchData, cleanPassword } from './data';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -22,11 +22,24 @@ const App: React.FC = () => {
 
       const savedUser = localStorage.getItem('qt_user');
       if (savedUser && users.length > 0) {
-        const parsed = JSON.parse(savedUser);
-        const found = users.find(u => u.name === parsed.name);
-        if (found) {
-          setCurrentUser(found);
-          setIsLoggedIn(true);
+        try {
+          const parsed = JSON.parse(savedUser);
+          if (parsed.name && parsed.pass) {
+            const isAuthValid = auth.some(a => a.name === parsed.name && cleanPassword(a.password) === parsed.pass);
+            if (isAuthValid) {
+              const found = users.find(u => u.name === parsed.name);
+              if (found) {
+                setCurrentUser(found);
+                setIsLoggedIn(true);
+              }
+            } else {
+              localStorage.removeItem('qt_user');
+            }
+          } else {
+            localStorage.removeItem('qt_user');
+          }
+        } catch (e) {
+          localStorage.removeItem('qt_user');
         }
       }
     };
@@ -36,15 +49,15 @@ const App: React.FC = () => {
 
   const handleLogin = (name: string, pass: string) => {
     const trimmedName = name.trim();
-    const trimmedPass = pass.trim();
+    const trimmedPass = cleanPassword(pass);
     
-    const foundAuth = authData.find(a => a.name === trimmedName && a.password === trimmedPass);
+    const foundAuth = authData.find(a => a.name === trimmedName && cleanPassword(a.password) === trimmedPass);
     if (foundAuth) {
       const foundUser = allUsers.find(u => u.name === trimmedName);
       if (foundUser) {
         setCurrentUser(foundUser);
         setIsLoggedIn(true);
-        localStorage.setItem('qt_user', JSON.stringify({ name: foundUser.name }));
+        localStorage.setItem('qt_user', JSON.stringify({ name: foundUser.name, pass: trimmedPass }));
         return true;
       }
     }
