@@ -75,7 +75,7 @@ const WeekDetail: React.FC<WeekDetailProps> = ({ week, onClose }) => {
                   <span className={`text-[9px] px-3 py-1.5 rounded-xl font-black tracking-widest uppercase ${
                     week.isFinePaid ? "bg-indigo-100 text-indigo-600" : "bg-orange-100 text-orange-600"
                   }`}>
-                    {week.isFinePaid ? "Completed" : "Pending"}
+                    {week.isFinePaid ? "Completed" : "Pending"} 
                   </span>
                 </div>
               </div>
